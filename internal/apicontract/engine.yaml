@@ -31,6 +31,7 @@ paths:
         `run_results.json`, `catalog.json`, `semantic_manifest.json`, and `sources.json`
         files. For dbt v2, `dbt docs generate` produces `index.html`, `assets.zip`,
         and `info_schema.zip` instead of `catalog.json`.
+      operationId: list_task_run_artifacts
       parameters:
       - name: pipeline_run_id
         in: path
@@ -93,6 +94,7 @@ paths:
 
         Use the `Range` HTTP header for partial downloads. For example, `Range: bytes=0-262143`
         downloads only the first 256kB of a large artifact such as a dbt manifest.json.'
+      operationId: download_task_run_artifact
       parameters:
       - name: pipeline_run_id
         in: path
@@ -169,6 +171,7 @@ paths:
         Each dependency identifies an upstream asset (`fromId`) and downstream asset
         (`toId`) using external IDs. A single request can create up to 100 dependency
         edges.'
+      operationId: create_asset_dependencies
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -222,6 +225,7 @@ paths:
         Assets can be filtered by type, integration, integration account, workspace,
         database, schema, status, or asset ID. By default, results are sorted by `created_in_integration`
         in descending order.'
+      operationId: list_assets
       parameters:
       - name: asset_type
         in: query
@@ -427,6 +431,7 @@ paths:
         Use this endpoint when an external system needs to register an asset for metadata,
         lineage, and observability workflows. The `externalId` must be unique for
         the workspace.'
+      operationId: create_asset
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -476,6 +481,7 @@ paths:
       - Assets
       summary: Get an asset
       description: Retrieve a single asset by Orchestra asset ID or external ID.
+      operationId: get_asset_by_id
       parameters:
       - name: asset_id
         in: path
@@ -523,6 +529,7 @@ paths:
       summary: Delete an asset
       description: Delete an asset by Orchestra asset ID or external ID. Returns `204
         No Content` on success.
+      operationId: delete_asset
       parameters:
       - name: asset_id
         in: path
@@ -570,6 +577,7 @@ paths:
       summary: Update an asset
       description: Partially update mutable metadata for an asset, selected by Orchestra
         asset ID or external ID.
+      operationId: update_asset
       parameters:
       - name: asset_id
         in: path
@@ -632,6 +640,7 @@ paths:
 
         `occurred_after` is required and sets how far back the trail is read; every
         other filter narrows within that window.'
+      operationId: list_audit_events
       parameters:
       - name: occurred_after
         in: query
@@ -700,9 +709,11 @@ paths:
           MONITORS_REORDERED, ORGANISATION_SETTINGS_UPDATED, PIPELINE_CREATED, PIPELINE_DELETED,
           PIPELINE_IMPORTED, PIPELINE_PAUSED, PIPELINE_RUN_CANCELLED, PIPELINE_RUN_RESTARTED,
           PIPELINE_STARTED, PIPELINE_UPDATED, PRODUCT_CREATED, PRODUCT_DELETED, PRODUCT_UPDATED,
-          SKILL_CREATED, SKILL_DELETED, SKILL_IMPORTED, SKILL_UPDATED, TASK_RUN_OUTPUT_SET,
-          USER_ADDED_TO_ACCOUNT, USER_ADDED_TO_GROUP, USER_API_KEY_CREATED, USER_API_KEY_DELETED,
-          USER_CREATED, USER_DEACTIVATED, USER_MIGRATED, USER_REACTIVATED, USER_REMOVED_FROM_GROUP,
+          SERVICE_ACCOUNT_API_KEY_CREATED, SERVICE_ACCOUNT_API_KEY_DELETED, SERVICE_ACCOUNT_CREATED,
+          SERVICE_ACCOUNT_DELETED, SERVICE_ACCOUNT_UPDATED, SKILL_CREATED, SKILL_DELETED,
+          SKILL_IMPORTED, SKILL_UPDATED, TASK_RUN_OUTPUT_SET, USER_ADDED_TO_ACCOUNT,
+          USER_ADDED_TO_GROUP, USER_API_KEY_CREATED, USER_API_KEY_DELETED, USER_CREATED,
+          USER_DEACTIVATED, USER_MIGRATED, USER_REACTIVATED, USER_REMOVED_FROM_GROUP,
           USER_UPDATED.'
       - name: resource_type
         in: query
@@ -757,7 +768,7 @@ paths:
       tags:
       - Compute Resources
       summary: Get Azure federated credentials
-      description: 'Retrieve the `subject_id` and `audience` values needed for manual
+      description: 'Retrieve the `subjectId` and `audience` values needed for manual
         configuration of Azure app registration federated credentials for Azure hybrid
         compute.
 
@@ -769,6 +780,7 @@ paths:
 
         The response is workspace-specific. Fetch credentials separately for each
         Orchestra workspace where you run Azure hybrid compute.'
+      operationId: get_azure_federated_credentials
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -791,7 +803,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AzureFederatedCredentialsResponse'
               example:
-                subject_id: eu-west-2:a1b2c3d4-5678-90ab-cdef-EXAMPLE11111
+                subjectId: eu-west-2:a1b2c3d4-5678-90ab-cdef-EXAMPLE11111
                 audience: eu-west-2:a1b2c3d4-5678-90ab-cdef-EXAMPLE22222
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -805,6 +817,7 @@ paths:
       description: List the environments for the workspace the credential resolves
         to. Returns environment metadata only — fetch a single environment by ID to
         retrieve its variable values.
+      operationId: list_environments
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -837,6 +850,7 @@ paths:
       description: Create a new environment with an initial set of variable values.
         The first environment created for a workspace is automatically marked as the
         default.
+      operationId: create_environment
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -882,6 +896,7 @@ paths:
       - Environments
       summary: Get an environment
       description: Fetch a single environment by its ID, including its variable values.
+      operationId: get_environment
       parameters:
       - name: environment_id
         in: path
@@ -926,6 +941,7 @@ paths:
         supplied `values` replace the existing values in full — they are not merged.
         Marking an environment as the default automatically unsets the previous default
         environment.
+      operationId: update_environment
       parameters:
       - name: environment_id
         in: path
@@ -978,6 +994,7 @@ paths:
       summary: Delete an environment
       description: Delete an environment entirely. The default environment cannot
         be deleted while other environments still exist.
+      operationId: delete_environment
       parameters:
       - name: environment_id
         in: path
@@ -1022,6 +1039,7 @@ paths:
       description: 'Get the workspace''s incident settings: whether incidents are
         on, which failures can raise one, and how incidents alert. A workspace that
         has never saved its settings gets the defaults.'
+      operationId: get_incident_settings
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -1056,6 +1074,7 @@ paths:
       summary: Update incident settings
       description: Change the workspace's incident settings and return all of them.
         Settings left out of the body keep their current value.
+      operationId: update_incident_settings
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -1109,6 +1128,7 @@ paths:
         of one. Use `name` to filter incidents by a case-insensitive substring match
         on the incident name. Use `sort_column` and `sort_direction` to sort top-level
         incidents by a single column instead; merged children keep the default order.'
+      operationId: list_incidents
       parameters:
       - name: page_size
         in: query
@@ -1235,6 +1255,7 @@ paths:
       summary: Get an incident
       description: Fetch a single incident, with its merge relationships, summary
         counts and related resources.
+      operationId: get_incident
       parameters:
       - name: incident_id
         in: path
@@ -1283,6 +1304,7 @@ paths:
 
         Returns the detail shape - a patch writes timeline rows of its own, so the
         caller''s event count is out of date the moment the change lands.'
+      operationId: update_incident
       parameters:
       - name: incident_id
         in: path
@@ -1338,6 +1360,7 @@ paths:
       description: Fetch the timeline for a single incident, newest first. Paginated
         from the start - a grouped incident accumulates one event per attached failure,
         so the history runs to hundreds of rows well before anyone triages it.
+      operationId: list_incident_events
       parameters:
       - name: incident_id
         in: path
@@ -1401,6 +1424,7 @@ paths:
       description: Fetch the raw JSON an external system sent for one row of an incident's
         timeline - a row whose hasExternalEvent is true. Returns 410 once the payload
         has expired.
+      operationId: get_incident_external_event
       parameters:
       - name: incident_id
         in: path
@@ -1460,6 +1484,7 @@ paths:
         it. When set, the merge is attributed to Orchestra AI and linked to that session,
         and the session may only merge the incident it was started for, into an older
         incident.'
+      operationId: merge_incidents
       parameters:
       - name: incident_id
         in: path
@@ -1515,6 +1540,7 @@ paths:
       description: Detach the incidents named in the request body from the incident
         in the path, restoring each as a standalone incident. The exact inverse of
         merge.
+      operationId: unmerge_incidents
       parameters:
       - name: incident_id
         in: path
@@ -1569,6 +1595,7 @@ paths:
       summary: Mute an incident
       description: Silence further alerts on this incident until the account's alert
         budget next refills. Already muted is a no-op.
+      operationId: mute_incident
       parameters:
       - name: incident_id
         in: path
@@ -1617,6 +1644,7 @@ paths:
       summary: Unmute an incident
       description: Lift this incident's mute early. A no-op if it was never muted,
         or already lapsed.
+      operationId: unmute_incident
       parameters:
       - name: incident_id
         in: path
@@ -1686,6 +1714,7 @@ paths:
 
 
         The timeline is append-only: nothing can edit or delete a row once it is there.'
+      operationId: create_incident_comment
       parameters:
       - name: incident_id
         in: path
@@ -1741,6 +1770,7 @@ paths:
       description: Send an event from an external system, as a JSON object of at most
         128 KiB, to be matched against the workspace's monitors. Resending the same
         body within five minutes returns the same `eventId`.
+      operationId: send_incident_event
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -1802,6 +1832,7 @@ paths:
         credential resolves to. Returns connection metadata only — secret auth parameters
         are never included in the response. Optionally filter by `integration` or
         `authStatus`.
+      operationId: list_integration_connections
       parameters:
       - name: integration
         in: query
@@ -1858,6 +1889,7 @@ paths:
       description: Fetch a single integration connection in the workspace the credential
         resolves to, including its auth parameters. Secret auth parameters are obfuscated
         in the response.
+      operationId: get_integration_connection
       parameters:
       - name: integration
         in: path
@@ -1934,6 +1966,7 @@ paths:
         list allowing every environment, and needs environment edit permission on
         every environment whose access changes. OAuth integrations return a `redirectUrl`
         instead.'
+      operationId: update_integration_connection
       parameters:
       - name: integration
         in: path
@@ -2023,6 +2056,7 @@ paths:
       description: Delete an integration connection from the workspace the credential
         resolves to, along with any agent integration mappings that use it. The default
         connection cannot be deleted while the integration has other connections.
+      operationId: delete_integration_connection
       parameters:
       - name: integration
         in: path
@@ -2080,6 +2114,7 @@ paths:
         left out; omit it to allow every environment. Secret parameters are obfuscated
         in the response. OAuth integrations return a `redirectUrl` instead and need
         a user's credential.
+      operationId: create_integration_connection
       parameters:
       - name: integration
         in: path
@@ -2173,6 +2208,7 @@ paths:
       summary: List integrations
       description: List all integrations supported by Orchestra, including their auth
         and job schemas.
+      operationId: list_integrations
       responses:
         '200':
           description: Successful Response
@@ -2191,6 +2227,7 @@ paths:
       summary: List integration jobs
       description: List all integration job types supported by Orchestra, including
         their job schemas.
+      operationId: list_integration_jobs
       responses:
         '200':
           description: Successful Response
@@ -2210,6 +2247,7 @@ paths:
       description: 'Fetch a single integration by its identifier, including its auth
         and job schemas. Each `auth_schema` item''s `name` is a connection field,
         and `format: password` marks a secret one.'
+      operationId: get_integration
       parameters:
       - name: integration
         in: path
@@ -2238,6 +2276,7 @@ paths:
       summary: List task run logs
       description: List log files linked to a task run. Use the returned filenames
         with the download endpoint.
+      operationId: list_task_run_logs
       parameters:
       - name: pipeline_run_id
         in: path
@@ -2299,6 +2338,7 @@ paths:
 
         Use the `Range` HTTP header for partial downloads. For example, `Range: bytes=-262144`
         downloads only the last 256kB of a large log file.'
+      operationId: download_task_run_log
       parameters:
       - name: pipeline_run_id
         in: path
@@ -2379,6 +2419,7 @@ paths:
       summary: List monitors
       description: List the workspace's monitors in evaluation order. Where two monitors
         claim the same event, the one with the lower `order` wins.
+      operationId: list_monitors
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -2420,6 +2461,7 @@ paths:
         it - including `mute`, which claims the events and raises no incident or alert
         at all. Left out, `order` puts the new monitor last, so it only claims events
         no existing monitor claims.'
+      operationId: create_monitor
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -2467,6 +2509,7 @@ paths:
       description: Set the evaluation order of the workspace's monitors. `monitorIds`
         must name every monitor exactly once; each monitor's `order` becomes its position
         in the list.
+      operationId: reorder_monitors
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -2515,6 +2558,7 @@ paths:
       - Monitors
       summary: Get a monitor
       description: Fetch a single monitor's definition.
+      operationId: get_monitor
       parameters:
       - name: monitor_id
         in: path
@@ -2558,6 +2602,7 @@ paths:
       description: Replace a monitor's definition with the one in the body. A field
         left out takes its default rather than keeping its stored value, except `order`,
         which keeps the monitor's place.
+      operationId: update_monitor
       parameters:
       - name: monitor_id
         in: path
@@ -2612,6 +2657,7 @@ paths:
       description: Delete a monitor. Incidents it already claimed keep their link
         to it; new events fall through to the next matching monitor or the built-in
         grouping rules.
+      operationId: delete_monitor
       parameters:
       - name: monitor_id
         in: path
@@ -2663,6 +2709,7 @@ paths:
         \ explicitly to control the window.\n</Note>\n\nUse operation filters to narrow\
         \ results by operation type, integration, external ID, operation status, or\
         \ task run ID."
+      operationId: list_operations
       parameters:
       - name: operation_type
         in: query
@@ -2809,6 +2856,7 @@ paths:
       summary: Get a pipeline run
       description: Retrieve a single [pipeline run](/docs/core-concepts/pipelines/pipeline-runs)
         by ID, including its status, however long ago it ran.
+      operationId: get_pipeline_run
       parameters:
       - name: pipeline_run_id
         in: path
@@ -2851,6 +2899,7 @@ paths:
       - Pipeline Runs
       summary: Get pipeline run status
       description: Retrieve status details for a single [pipeline run](/docs/core-concepts/pipelines/pipeline-runs).
+      operationId: get_pipeline_run_status
       parameters:
       - name: pipeline_run_id
         in: path
@@ -2909,6 +2958,7 @@ paths:
         \ statuses, pipeline IDs, or pipeline run IDs using comma-separated values.\
         \ For example, `status=SUCCEEDED,FAILED` returns all pipeline runs with either\
         \ status."
+      operationId: list_pipeline_runs
       parameters:
       - name: status
         in: query
@@ -3050,6 +3100,7 @@ paths:
         false`) first — that moves the run to `CANCELLING`. Only pass `force: true`
         on a follow-up call if the run is still stuck in `CANCELLING`; otherwise the
         request is rejected with `400`.'
+      operationId: cancel_pipeline_run
       parameters:
       - name: pipeline_run_id
         in: path
@@ -3105,6 +3156,7 @@ paths:
 
         Provide only one selector: `pipeline_id`, `alias`, or the pair `repository`
         and `yaml_path`.'
+      operationId: get_pipeline
       parameters:
       - name: pipeline_id
         in: query
@@ -3206,9 +3258,10 @@ paths:
 
 
         Always pass `page` and `page_size` to receive a paginated response with `page`,
-        `page_size`, `total`, and `results` fields, sorted by pipeline name. Use `name`
+        `pageSize`, `total`, and `results` fields, sorted by pipeline name. Use `name`
         to filter pipelines by a case-insensitive substring match on the pipeline
         name.'
+      operationId: list_pipelines
       parameters:
       - name: page
         in: query
@@ -3261,22 +3314,28 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PipelineResponse'
-                title: Response Get Pipelines Public Pipelines Get
+                anyOf:
+                - $ref: '#/components/schemas/PaginatedResponse_PipelineResponse_'
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/PipelineResponse'
+                title: Response List Pipelines
               example:
-              - id: c43ca283-6908-4769-a145-a439401f1837
-                name: Daily ETL
-                yamlPath: pipelines/daily_etl.yaml
-                createdAt: '2025-03-01T12:00:00.000000Z'
-                updatedAt: '2025-03-20T15:30:00.000000Z'
-                paused: false
-                numTasks: 4
-                alias: daily_etl
-                latestRunId: 286cb489-54f0-499b-b531-b84e3909ac9b
-                latestRunStatus: SUCCEEDED
-                latestRunCompletedAt: '2025-03-20T15:25:00.000000Z'
+                page: 1
+                pageSize: 50
+                total: 1
+                results:
+                - id: c43ca283-6908-4769-a145-a439401f1837
+                  name: Daily ETL
+                  yamlPath: pipelines/daily_etl.yaml
+                  createdAt: '2025-03-01T12:00:00.000000Z'
+                  updatedAt: '2025-03-20T15:30:00.000000Z'
+                  paused: false
+                  numTasks: 4
+                  alias: daily_etl
+                  latestRunId: 286cb489-54f0-499b-b531-b84e3909ac9b
+                  latestRunStatus: SUCCEEDED
+                  latestRunCompletedAt: '2025-03-20T15:25:00.000000Z'
         '422':
           description: Validation failed. Check path parameters, query parameters,
             and JSON request bodies.
@@ -3295,6 +3354,7 @@ paths:
 
         Use [Validate pipeline schema](/api/pipelines/validate-pipeline-schema) before
         creating a pipeline if you want to check the payload without saving it.'
+      operationId: create_pipeline
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -3342,6 +3402,7 @@ paths:
       description: Update an existing Orchestra-backed pipeline. Select it with `pipeline_id`
         or `alias` in the request body. Git-backed pipelines cannot be updated through
         this endpoint.
+      operationId: update_pipeline
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -3387,6 +3448,7 @@ paths:
       summary: Delete a pipeline by selector
       description: Delete a pipeline selected by the `pipeline_id`, `alias`, or `repository`/`yaml_path`
         query parameters. Returns `204 No Content` on success.
+      operationId: delete_pipeline
       parameters:
       - name: alias
         in: query
@@ -3459,6 +3521,7 @@ paths:
       description: Fetch the full pipeline definition for a pipeline selected by `pipeline_id`
         or `alias`. Optionally specify a `version`, `branch`, or `commit` to load
         a specific revision.
+      operationId: get_pipeline_data
       parameters:
       - name: pipeline_id
         in: query
@@ -3573,6 +3636,7 @@ paths:
         `${{ outputs.payload.connection_id }}`, or `${{ outputs.payload[''connectionId'']
         }}` for a key with capitals, so task conditions can act on it through `${{
         inputs.<name> }}`. Bodies over 64 KiB are not kept.'
+      operationId: start_pipeline
       parameters:
       - name: pipeline_id_or_alias
         in: path
@@ -3643,6 +3707,7 @@ paths:
       description: Pause or unpause a pipeline by alias or pipeline ID. A paused pipeline's
         schedules, sensors, trigger events, and `start_pipeline` calls do not start
         new runs.
+      operationId: pause_pipeline
       parameters:
       - name: pipeline_id_or_alias
         in: path
@@ -3700,6 +3765,7 @@ paths:
       description: Move an Orchestra-backed pipeline to a folder by alias or pipeline
         ID, leaving its definition and versions as they are. A git-backed pipeline's
         folder comes from where its YAML file lives, so move the file instead.
+      operationId: move_pipeline
       parameters:
       - name: pipeline_id_or_alias
         in: path
@@ -3749,6 +3815,66 @@ paths:
       - UserApiKey: []
       - OAuth:
         - orchestra:write
+  /pipelines/{pipeline_id_or_alias}/alias:
+    put:
+      tags:
+      - Pipelines
+      summary: Set a pipeline's alias
+      description: 'Give a pipeline that has no alias its alias, selecting it by pipeline
+        ID or its current alias. An alias can be set once and can''t be changed or
+        removed afterwards: repeating the request with the alias the pipeline already
+        has changes nothing, and a different alias returns 409. Works for Orchestra-backed
+        and git-backed pipelines.'
+      operationId: set_pipeline_alias
+      parameters:
+      - name: pipeline_id_or_alias
+        in: path
+        required: true
+        schema:
+          anyOf:
+          - type: string
+            format: uuid4
+          - type: string
+          title: Pipeline Id Or Alias
+        description: Pipeline ID or alias.
+      - name: X-Orchestra-Account-Id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid4
+          - type: 'null'
+          title: X-Orchestra-Account-Id
+        description: Act on this account rather than the one the credential resolves
+          to. Omit it to use the credential's own account. An API key is issued to
+          a single account, so it may only name that account; an OAuth token may name
+          any account its grant covers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PipelineAliasRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      x-orchestra-mcp: true
+      security:
+      - ApiKey: []
+      - UserApiKey: []
+      - OAuth:
+        - orchestra:write
   /pipelines/schema:
     post:
       tags:
@@ -3760,7 +3886,9 @@ paths:
 
         This endpoint does not require authentication. If you provide a credential,
         Orchestra also validates account-specific references such as integration connections.
-        The endpoint is rate limited to 20 requests per minute per IP.'
+        The endpoint is rate limited to 20 requests per minute per IP. Request bodies
+        larger than 5 MB are rejected with a 413 response.'
+      operationId: validate_pipeline
       parameters:
       - name: canonicalize
         in: query
@@ -3771,6 +3899,16 @@ paths:
           title: Canonicalize
         description: When true, a valid response also includes the pipeline serialised
           in Orchestra's canonical camelCase form under a 'pipeline' key.
+      - name: snake_case
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Snake Case
+        description: When true, a valid response also includes the pipeline serialised
+          with the snake_case field names of pipeline YAML under a 'snake_case_pipeline'
+          key.
       responses:
         '200':
           description: Successful response.
@@ -3808,6 +3946,7 @@ paths:
       summary: Update pipeline storage settings
       description: Update Git storage settings for a pipeline selected by `pipeline_id`
         or `alias`.
+      operationId: migrate_pipeline
       parameters:
       - name: pipeline_id
         in: query
@@ -3874,6 +4013,7 @@ paths:
       summary: Import a pipeline
       description: Import a Git-backed pipeline definition from a repository into
         Orchestra.
+      operationId: import_pipeline
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -3921,6 +4061,7 @@ paths:
       summary: List sensor checks
       description: List all sensor check types supported by Orchestra, including their
         sensor schemas.
+      operationId: list_sensor_checks
       responses:
         '200':
           description: Successful Response
@@ -3939,6 +4080,7 @@ paths:
       summary: Get integration state
       description: Fetch the stored state for the given integration in the workspace
         the credential resolves to.
+      operationId: get_integration_state_for_state_aware
       parameters:
       - name: integration
         in: path
@@ -3978,6 +4120,7 @@ paths:
       summary: Update integration state
       description: Update the stored state for the given integration in the workspace
         the credential resolves to.
+      operationId: update_integration_state
       parameters:
       - name: integration
         in: path
@@ -4020,6 +4163,27 @@ paths:
       - UserApiKey: []
       - OAuth:
         - orchestra:write
+  /status_classifications/:
+    get:
+      tags:
+      - Statuses
+      summary: List status classifications
+      description: List the statuses of pipeline runs, task runs, operations, operation
+        runs, agent sessions, incidents, sensors and credentials, with the groups
+        each status belongs to, such as `completed`. Read these rather than keeping
+        your own lists of statuses.
+      operationId: list_status_classifications
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/StatusEnumResponse'
+                type: array
+                title: Response List Status Classifications
+      security: []
   /pipeline_runs/{pipeline_run_id}/task_runs:
     get:
       tags:
@@ -4027,6 +4191,7 @@ paths:
       summary: List task runs for a pipeline run
       description: Retrieve task runs belonging to a single pipeline run. This endpoint
         uses `page_size` default `10` and maximum `50`.
+      operationId: list_task_runs_for_pipeline_run
       parameters:
       - name: pipeline_run_id
         in: path
@@ -4108,6 +4273,7 @@ paths:
         \ statuses, integrations, pipeline IDs, or task run IDs using comma-separated\
         \ values. For example, `status=SUCCEEDED,FAILED&integration=HTTP,SNOWFLAKE`\
         \ returns task runs matching either status and either integration."
+      operationId: list_task_runs
       parameters:
       - name: page
         in: query
@@ -4260,6 +4426,7 @@ paths:
       summary: Get a task run
       description: Retrieve a single [task run](/docs/core-concepts/tasks/task-runs)
         by ID, however long ago it ran, without needing its pipeline run ID.
+      operationId: get_task_run
       parameters:
       - name: task_run_id
         in: path
@@ -4305,6 +4472,7 @@ paths:
         on write, matching how templating (`tasks['<task_id>'].outputs.<name>`) resolves
         them. Names may hold letters, digits and `_ - . / =`; read one containing
         `.` or `/` with bracket syntax too, e.g. `tasks['<task_id>'].outputs['moo2.txt']`.
+      operationId: set_task_run_output
       parameters:
       - name: task_run_id
         in: path
@@ -4405,28 +4573,35 @@ components:
         name:
           type: string
           title: Name
+          description: Alert name.
         statuses:
           items:
             $ref: '#/components/schemas/AlertLevelTypes'
           type: array
           minItems: 1
           title: Statuses
+          description: Run statuses that send this alert.
         destinations:
           items:
             $ref: '#/components/schemas/AlertDestinationModel'
           type: array
           minItems: 1
           title: Destinations
+          description: Where the alert is sent.
         customMessage:
           anyOf:
           - type: string
             maxLength: 200
           - type: 'null'
           title: Custommessage
+          description: Text added to the alert message.
         maxLiveAlerts:
           anyOf:
           - $ref: '#/components/schemas/ParameterizedIntStr'
           - type: 'null'
+          description: Most in-flight Slack alerts sent to one channel for each task
+            run, from 1 to 50; 1 when unset. The service then sends one rollup saying
+            further alerts are suppressed.
       additionalProperties: false
       type: object
       required:
@@ -4440,60 +4615,80 @@ components:
           type: string
           format: uuid4
           title: Assetid
+          description: Asset ID.
         integration:
           $ref: '#/components/schemas/IntegrationsEnum'
+          description: Integration the asset belongs to.
         accountId:
           type: string
           format: uuid4
           title: Accountid
+          description: ID of the workspace that owns the asset.
         assetName:
           type: string
           title: Assetname
+          description: Asset name.
         assetType:
           $ref: '#/components/schemas/AssetTypeEnum'
+          description: Kind of asset, such as a table or dashboard.
         integrationAccountId:
           type: string
           title: Integrationaccountid
+          description: Identifier of the account in the integration that holds the
+            asset.
         databaseName:
           anyOf:
           - type: string
           - type: 'null'
           title: Databasename
+          description: Database that holds a table or view.
         schemaName:
           anyOf:
           - type: string
           - type: 'null'
           title: Schemaname
+          description: Schema that holds a table or view.
         workspaceName:
           anyOf:
           - type: string
           - type: 'null'
           title: Workspacename
+          description: Name of the integration workspace that holds a dashboard.
         workspaceId:
           anyOf:
           - type: string
           - type: 'null'
           title: Workspaceid
+          description: ID of the integration workspace that holds a dashboard.
         externalId:
           type: string
           title: Externalid
+          description: Identifier of the asset in its integration, unique within the
+            workspace.
         connection:
           anyOf:
           - type: string
           - type: 'null'
           title: Connection
+          description: Integration connection the asset was discovered through.
         status:
           $ref: '#/components/schemas/AssetStatus'
+          description: Status of the asset's most recent update.
         createdAt:
           type: string
           title: Createdat
+          description: When the asset was first recorded in Orchestra, as an ISO 8601
+            timestamp.
         updatedAt:
           type: string
           title: Updatedat
+          description: When the asset was last updated in Orchestra, as an ISO 8601
+            timestamp.
         connectionIntegration:
           anyOf:
           - $ref: '#/components/schemas/IntegrationsEnum'
           - type: 'null'
+          description: Integration of the connection the asset was discovered through.
         upstreamDependencies:
           anyOf:
           - items:
@@ -4501,6 +4696,7 @@ components:
             type: array
           - type: 'null'
           title: Upstreamdependencies
+          description: External IDs of the assets this asset depends on.
         downstreamDependencies:
           anyOf:
           - items:
@@ -4508,16 +4704,19 @@ components:
             type: array
           - type: 'null'
           title: Downstreamdependencies
+          description: External IDs of the assets that depend on this asset.
         integrationAssetType:
           anyOf:
           - type: string
           - type: 'null'
           title: Integrationassettype
+          description: Asset type as the integration names it.
         owner:
           anyOf:
           - type: string
           - type: 'null'
           title: Owner
+          description: First of the asset's owners.
         owners:
           anyOf:
           - items:
@@ -4525,78 +4724,95 @@ components:
             type: array
           - type: 'null'
           title: Owners
+          description: Owners of the asset in its integration.
         createdInIntegration:
           anyOf:
           - type: string
           - type: 'null'
           title: Createdinintegration
+          description: When the asset was created in its integration, as an ISO 8601
+            timestamp.
         lastUpdatedInIntegration:
           anyOf:
           - type: string
           - type: 'null'
           title: Lastupdatedinintegration
+          description: When the asset was last updated in its integration, as an ISO
+            8601 timestamp.
         usagePercentage:
           anyOf:
           - type: number
           - type: 'null'
           title: Usagepercentage
+          description: Usage of the asset as a percentage, where reported.
         freshnessConfig:
           anyOf:
           - additionalProperties: true
             type: object
           - type: 'null'
           title: Freshnessconfig
+          description: Freshness configuration for the asset, such as a dbt source's.
         meta:
           anyOf:
           - additionalProperties: true
             type: object
           - type: 'null'
           title: Meta
+          description: Free-form metadata attached to the asset.
         tableName:
           anyOf:
           - type: string
           - type: 'null'
           title: Tablename
+          description: Name of a table or view.
         rowCount:
           anyOf:
           - type: integer
           - type: 'null'
           title: Rowcount
+          description: Number of rows in a table.
         bytes:
           anyOf:
           - type: integer
           - type: 'null'
           title: Bytes
+          description: Size of a table in bytes.
         description:
           anyOf:
           - type: string
           - type: 'null'
           title: Description
+          description: Description of the asset from its integration.
         url:
           anyOf:
           - type: string
           - type: 'null'
           title: Url
+          description: Link to the asset in its integration.
         lastViewed:
           anyOf:
           - type: string
           - type: 'null'
           title: Lastviewed
+          description: When a dashboard was last viewed, as an ISO 8601 timestamp.
         uniqueViewers:
           anyOf:
           - type: integer
           - type: 'null'
           title: Uniqueviewers
+          description: Number of distinct users who viewed a dashboard.
         viewCount:
           anyOf:
           - type: integer
           - type: 'null'
           title: Viewcount
+          description: Number of times a dashboard was viewed since `viewCountFromTimestamp`.
         viewCountFromTimestamp:
           anyOf:
           - type: string
           - type: 'null'
           title: Viewcountfromtimestamp
+          description: Start of the period `viewCount` covers, as an ISO 8601 timestamp.
       additionalProperties: false
       type: object
       required:
@@ -4638,9 +4854,13 @@ components:
         subjectId:
           type: string
           title: Subjectid
+          description: Subject identifier to enter on the Azure app registration's
+            federated credential.
         audience:
           type: string
           title: Audience
+          description: Audience to enter on the Azure app registration's federated
+            credential.
       additionalProperties: false
       type: object
       required:
@@ -4721,11 +4941,13 @@ components:
           anyOf:
           - $ref: '#/components/schemas/ParameterizedIntStr'
           - type: 'null'
+          description: Times a failed task is retried, from 0 to 5.
         retryDelay:
           anyOf:
           - type: integer
           - type: 'null'
           title: Retrydelay
+          description: Minutes to wait between retries, from 0 to 120.
         timeout:
           anyOf:
           - type: integer
@@ -4733,10 +4955,12 @@ components:
             minimum: 0.0
           - type: 'null'
           title: Timeout
+          description: Seconds a task may run before it times out.
         concurrency:
           anyOf:
           - $ref: '#/components/schemas/ConcurrencyModel'
           - type: 'null'
+          description: Limit on how many runs of the pipeline can be active at once.
       additionalProperties: false
       type: object
       title: ConfigurationModel
@@ -4887,46 +5111,64 @@ components:
           type: string
           format: uuid4
           title: Id
+          description: Pipeline ID.
         name:
           type: string
           title: Name
+          description: Pipeline name.
         numTasks:
           anyOf:
           - type: integer
           - type: 'null'
           title: Numtasks
+          description: Number of tasks in the pipeline.
         yamlPath:
           type: string
           title: Yamlpath
+          description: Path of the pipeline YAML file. For a git-backed pipeline,
+            its path in the repository on the default branch.
         createdAt:
           type: string
           title: Createdat
+          description: When the pipeline was created, as an ISO 8601 timestamp.
         updatedAt:
           type: string
           title: Updatedat
+          description: When the pipeline was last updated, as an ISO 8601 timestamp.
         paused:
           type: boolean
           title: Paused
+          description: Whether the pipeline is paused. A paused pipeline's schedules,
+            sensors, trigger events, webhooks and API start requests start no new
+            runs. A manual start from the Orchestra app still does.
         triggerEvents:
           anyOf:
           - type: string
           - type: 'null'
           title: Triggerevents
+          description: JSON-encoded list of the pipeline completion events that trigger
+            this pipeline.
         webhook:
           anyOf:
           - type: string
           - type: 'null'
           title: Webhook
+          description: JSON-encoded webhook trigger configuration, including whether
+            it is enabled.
         schedule:
           anyOf:
           - type: string
           - type: 'null'
           title: Schedule
+          description: JSON-encoded list of the cron schedules that trigger this pipeline;
+            `[]` when it has none.
         sensors:
           anyOf:
           - type: string
           - type: 'null'
           title: Sensors
+          description: JSON-encoded list of the names of the sensors that trigger
+            this pipeline.
         inputs:
           anyOf:
           - additionalProperties:
@@ -4934,6 +5176,7 @@ components:
             type: object
           - type: 'null'
           title: Inputs
+          description: Inputs the pipeline declares, keyed by input name.
         inputSets:
           anyOf:
           - additionalProperties:
@@ -4942,82 +5185,106 @@ components:
             type: object
           - type: 'null'
           title: Inputsets
+          description: Named, partial sets of input values that a trigger can select,
+            keyed by input set name.
         productId:
           anyOf:
           - type: string
             format: uuid4
           - type: 'null'
           title: Productid
+          description: ID of the product the pipeline belongs to.
         productName:
           anyOf:
           - type: string
           - type: 'null'
           title: Productname
+          description: Name of the product the pipeline belongs to.
         latestVersionNumber:
           anyOf:
           - type: integer
           - type: 'null'
           title: Latestversionnumber
+          description: Latest saved version of an Orchestra-backed pipeline. Null
+            for a git-backed pipeline.
         publishedVersionNumber:
           anyOf:
           - type: integer
           - type: 'null'
           title: Publishedversionnumber
+          description: Published version of an Orchestra-backed pipeline. Null for
+            a git-backed pipeline.
         storageProvider:
           anyOf:
           - type: string
           - type: 'null'
           title: Storageprovider
+          description: 'Where the pipeline YAML is stored: `ORCHESTRA`, `GITHUB`,
+            `GITLAB`, `AZURE_DEVOPS` or `BITBUCKET`.'
         repository:
           anyOf:
           - type: string
           - type: 'null'
           title: Repository
+          description: Repository that holds a git-backed pipeline's YAML.
         defaultBranch:
           anyOf:
           - type: string
           - type: 'null'
           title: Defaultbranch
+          description: Default branch of a git-backed pipeline's repository.
         alias:
           anyOf:
           - type: string
           - type: 'null'
           title: Alias
+          description: Alias that selects the pipeline, unique within the workspace.
         folder:
           anyOf:
           - type: string
           - type: 'null'
           title: Folder
+          description: Folder the pipeline is filed under. For a git-backed pipeline,
+            its repository followed by the directory of its YAML file.
         latestRunId:
           anyOf:
           - type: string
             format: uuid4
           - type: 'null'
           title: Latestrunid
+          description: ID of the pipeline's most recent run.
         latestRunStatus:
           anyOf:
           - $ref: '#/components/schemas/PipelineRunStatus'
           - type: 'null'
+          description: Status of the pipeline's most recent run.
         latestRunMessage:
           anyOf:
           - type: string
           - type: 'null'
           title: Latestrunmessage
+          description: Status message of the pipeline's most recent run.
         latestRunCreatedAt:
           anyOf:
           - type: string
           - type: 'null'
           title: Latestruncreatedat
+          description: When the pipeline's most recent run was created, as an ISO
+            8601 timestamp.
         latestRunCompletedAt:
           anyOf:
           - type: string
           - type: 'null'
           title: Latestruncompletedat
+          description: When the pipeline's most recent run completed, as an ISO 8601
+            timestamp.
         latestRunStartedAt:
           anyOf:
           - type: string
           - type: 'null'
           title: Latestrunstartedat
+          description: When the pipeline's most recent run started, as an ISO 8601
+            timestamp.
         data:
           $ref: '#/components/schemas/PipelineModel'
         latestFileSha:
@@ -5757,6 +6024,30 @@ components:
       - total
       - results
       title: PaginatedResponse[OperationResponse]
+    PaginatedResponse_PipelineResponse_:
+      properties:
+        page:
+          type: integer
+          title: Page
+        pageSize:
+          type: integer
+          title: Pagesize
+        total:
+          type: integer
+          title: Total
+        results:
+          items:
+            $ref: '#/components/schemas/PipelineResponse'
+          type: array
+          title: Results
+      additionalProperties: false
+      type: object
+      required:
+      - page
+      - pageSize
+      - total
+      - results
+      title: PaginatedResponse[PipelineResponse]
     PaginatedResponse_PipelineRunResponse_:
       properties:
         page:
@@ -6123,46 +6414,64 @@ components:
           type: string
           format: uuid4
           title: Id
+          description: Pipeline ID.
         name:
           type: string
           title: Name
+          description: Pipeline name.
         numTasks:
           anyOf:
           - type: integer
           - type: 'null'
           title: Numtasks
+          description: Number of tasks in the pipeline.
         yamlPath:
           type: string
           title: Yamlpath
+          description: Path of the pipeline YAML file. For a git-backed pipeline,
+            its path in the repository on the default branch.
         createdAt:
           type: string
           title: Createdat
+          description: When the pipeline was created, as an ISO 8601 timestamp.
         updatedAt:
           type: string
           title: Updatedat
+          description: When the pipeline was last updated, as an ISO 8601 timestamp.
         paused:
           type: boolean
           title: Paused
+          description: Whether the pipeline is paused. A paused pipeline's schedules,
+            sensors, trigger events, webhooks and API start requests start no new
+            runs. A manual start from the Orchestra app still does.
         triggerEvents:
           anyOf:
           - type: string
           - type: 'null'
           title: Triggerevents
+          description: JSON-encoded list of the pipeline completion events that trigger
+            this pipeline.
         webhook:
           anyOf:
           - type: string
           - type: 'null'
           title: Webhook
+          description: JSON-encoded webhook trigger configuration, including whether
+            it is enabled.
         schedule:
           anyOf:
           - type: string
           - type: 'null'
           title: Schedule
+          description: JSON-encoded list of the cron schedules that trigger this pipeline;
+            `[]` when it has none.
         sensors:
           anyOf:
           - type: string
           - type: 'null'
           title: Sensors
+          description: JSON-encoded list of the names of the sensors that trigger
+            this pipeline.
         inputs:
           anyOf:
           - additionalProperties:
@@ -6170,6 +6479,7 @@ components:
             type: object
           - type: 'null'
           title: Inputs
+          description: Inputs the pipeline declares, keyed by input name.
         inputSets:
           anyOf:
           - additionalProperties:
@@ -6178,82 +6488,106 @@ components:
             type: object
           - type: 'null'
           title: Inputsets
+          description: Named, partial sets of input values that a trigger can select,
+            keyed by input set name.
         productId:
           anyOf:
           - type: string
             format: uuid4
           - type: 'null'
           title: Productid
+          description: ID of the product the pipeline belongs to.
         productName:
           anyOf:
           - type: string
           - type: 'null'
           title: Productname
+          description: Name of the product the pipeline belongs to.
         latestVersionNumber:
           anyOf:
           - type: integer
           - type: 'null'
           title: Latestversionnumber
+          description: Latest saved version of an Orchestra-backed pipeline. Null
+            for a git-backed pipeline.
         publishedVersionNumber:
           anyOf:
           - type: integer
           - type: 'null'
           title: Publishedversionnumber
+          description: Published version of an Orchestra-backed pipeline. Null for
+            a git-backed pipeline.
         storageProvider:
           anyOf:
           - type: string
           - type: 'null'
           title: Storageprovider
+          description: 'Where the pipeline YAML is stored: `ORCHESTRA`, `GITHUB`,
+            `GITLAB`, `AZURE_DEVOPS` or `BITBUCKET`.'
         repository:
           anyOf:
           - type: string
           - type: 'null'
           title: Repository
+          description: Repository that holds a git-backed pipeline's YAML.
         defaultBranch:
           anyOf:
           - type: string
           - type: 'null'
           title: Defaultbranch
+          description: Default branch of a git-backed pipeline's repository.
         alias:
           anyOf:
           - type: string
           - type: 'null'
           title: Alias
+          description: Alias that selects the pipeline, unique within the workspace.
         folder:
           anyOf:
           - type: string
           - type: 'null'
           title: Folder
+          description: Folder the pipeline is filed under. For a git-backed pipeline,
+            its repository followed by the directory of its YAML file.
         latestRunId:
           anyOf:
           - type: string
             format: uuid4
           - type: 'null'
           title: Latestrunid
+          description: ID of the pipeline's most recent run.
         latestRunStatus:
           anyOf:
           - $ref: '#/components/schemas/PipelineRunStatus'
           - type: 'null'
+          description: Status of the pipeline's most recent run.
         latestRunMessage:
           anyOf:
           - type: string
           - type: 'null'
           title: Latestrunmessage
+          description: Status message of the pipeline's most recent run.
         latestRunCreatedAt:
           anyOf:
           - type: string
           - type: 'null'
           title: Latestruncreatedat
+          description: When the pipeline's most recent run was created, as an ISO
+            8601 timestamp.
         latestRunCompletedAt:
           anyOf:
           - type: string
           - type: 'null'
           title: Latestruncompletedat
+          description: When the pipeline's most recent run completed, as an ISO 8601
+            timestamp.
         latestRunStartedAt:
           anyOf:
           - type: string
           - type: 'null'
           title: Latestrunstartedat
+          description: When the pipeline's most recent run started, as an ISO 8601
+            timestamp.
       additionalProperties: false
       type: object
       required:
@@ -6536,14 +6870,17 @@ components:
           - type: string
           - type: 'null'
           title: Name
+          description: Schedule name.
         cron:
           type: string
           title: Cron
+          description: 'AWS EventBridge Scheduler cron expression: https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html#cron-based'
         timezone:
           anyOf:
           - type: string
           - type: 'null'
           title: Timezone
+          description: IANA time zone the cron expression is evaluated in.
         environment:
           anyOf:
           - type: string
@@ -6551,11 +6888,13 @@ components:
           - type: string
           - type: 'null'
           title: Environment
+          description: Name or ID of the environment scheduled runs use.
         branch:
           anyOf:
           - type: string
           - type: 'null'
           title: Branch
+          description: Branch scheduled runs use. Git-backed pipelines only.
         exclude:
           anyOf:
           - items:
@@ -6563,12 +6902,14 @@ components:
             type: array
           - type: 'null'
           title: Exclude
+          description: Dates, as YYYY-MM-DD, on which the schedule does not run.
         runInputs:
           anyOf:
           - additionalProperties: true
             type: object
           - type: 'null'
           title: Runinputs
+          description: Pipeline input values for scheduled runs.
         inputSet:
           anyOf:
           - type: string
@@ -8233,31 +8574,42 @@ components:
           type: string
           format: uuid4
           title: Accountid
+          description: ID of the workspace that owns the environment.
         environmentId:
           type: string
           format: uuid4
           title: Environmentid
+          description: Environment ID.
         name:
           type: string
           title: Name
+          description: Environment name.
         defaultEnv:
           type: boolean
           title: Defaultenv
+          description: Whether runs that name no environment use this one. A workspace
+            has at most one default environment.
         allowedBranches:
           items:
             type: string
           type: array
           title: Allowedbranches
+          description: Glob patterns for the branches whose pipelines may run in this
+            environment. Empty allows every branch.
           default: []
         allowUnpublishedPipelines:
           type: boolean
           title: Allowunpublishedpipelines
+          description: Whether unpublished versions of Orchestra-backed pipelines
+            may run in this environment.
           default: true
         allowedInputSets:
           items:
             type: string
           type: array
           title: Allowedinputsets
+          description: Glob patterns for the input sets a run in this environment
+            may select. Empty allows every input set.
           default: []
         preselectedInputSet:
           anyOf:
@@ -8271,12 +8623,15 @@ components:
             $ref: '#/components/schemas/EnvironmentValueType'
           type: object
           title: Values
+          description: Environment variables, keyed by variable name.
         createdAt:
           type: string
           title: Createdat
+          description: When the environment was created, as an ISO 8601 timestamp.
         updatedAt:
           type: string
           title: Updatedat
+          description: When the environment was last updated, as an ISO 8601 timestamp.
       additionalProperties: false
       type: object
       required:
@@ -8316,31 +8671,42 @@ components:
           type: string
           format: uuid4
           title: Accountid
+          description: ID of the workspace that owns the environment.
         environmentId:
           type: string
           format: uuid4
           title: Environmentid
+          description: Environment ID.
         name:
           type: string
           title: Name
+          description: Environment name.
         defaultEnv:
           type: boolean
           title: Defaultenv
+          description: Whether runs that name no environment use this one. A workspace
+            has at most one default environment.
         allowedBranches:
           items:
             type: string
           type: array
           title: Allowedbranches
+          description: Glob patterns for the branches whose pipelines may run in this
+            environment. Empty allows every branch.
           default: []
         allowUnpublishedPipelines:
           type: boolean
           title: Allowunpublishedpipelines
+          description: Whether unpublished versions of Orchestra-backed pipelines
+            may run in this environment.
           default: true
         allowedInputSets:
           items:
             type: string
           type: array
           title: Allowedinputsets
+          description: Glob patterns for the input sets a run in this environment
+            may select. Empty allows every input set.
           default: []
         preselectedInputSet:
           anyOf:
@@ -8692,6 +9058,12 @@ components:
             format: uuid4
           - type: 'null'
           title: Taskrunid
+        operationId:
+          anyOf:
+          - type: string
+            format: uuid4
+          - type: 'null'
+          title: Operationid
         sensorId:
           anyOf:
           - type: string
@@ -8737,6 +9109,7 @@ components:
       enum:
       - AI_DIAGNOSIS_COMPLETED
       - AI_DIAGNOSIS_FAILED
+      - AI_DIAGNOSIS_OUT_OF_CREDITS
       - AI_DIAGNOSIS_REQUESTED
       - ARCHIVED
       - ASSIGNED
@@ -9535,6 +9908,11 @@ components:
       - PRODUCT_CREATED
       - PRODUCT_DELETED
       - PRODUCT_UPDATED
+      - SERVICE_ACCOUNT_API_KEY_CREATED
+      - SERVICE_ACCOUNT_API_KEY_DELETED
+      - SERVICE_ACCOUNT_CREATED
+      - SERVICE_ACCOUNT_DELETED
+      - SERVICE_ACCOUNT_UPDATED
       - SKILL_CREATED
       - SKILL_DELETED
       - SKILL_IMPORTED
@@ -9563,6 +9941,7 @@ components:
       type: string
       enum:
       - API
+      - SERVICE_ACCOUNT
       - SYSTEM
       - USER
       title: AuditActorTypeEnum
@@ -10454,6 +10833,54 @@ components:
       title: PipelineFolderRequest
       description: Moves a pipeline to another folder, leaving its definition and
         versions as they are.
+    PipelineAliasRequest:
+      properties:
+        alias:
+          type: string
+          title: Alias
+          description: Alias to give the pipeline, using letters, numbers and underscores.
+            Allowed only while the pipeline has no alias, and unique within the workspace.
+      additionalProperties: false
+      type: object
+      required:
+      - alias
+      title: PipelineAliasRequest
+      description: Gives a pipeline that has no alias its alias. An alias can't be
+        changed once set.
+    StatusEnumResponse:
+      properties:
+        name:
+          type: string
+          title: Name
+          description: What the statuses belong to, such as `task_run`.
+        members:
+          items:
+            $ref: '#/components/schemas/StatusMemberResponse'
+          type: array
+          title: Members
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - members
+      title: StatusEnumResponse
+    StatusMemberResponse:
+      properties:
+        value:
+          type: string
+          title: Value
+        classifications:
+          items:
+            type: string
+          type: array
+          title: Classifications
+          description: The groups this status belongs to, such as `completed` or `cancellable`.
+      additionalProperties: false
+      type: object
+      required:
+      - value
+      - classifications
+      title: StatusMemberResponse
   securitySchemes:
     ApiKey:
       type: http

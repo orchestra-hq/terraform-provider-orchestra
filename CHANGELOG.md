@@ -3,6 +3,12 @@
 This file covers minor and major releases. Weekly patch releases list their merged PRs on
 [GitHub Releases](https://github.com/orchestra-hq/terraform-provider-orchestra/releases).
 
+## Unreleased
+
+- `orchestra_pipeline`: setting `alias` on a pipeline that has none, such as one imported by ID, now updates it
+  in place instead of replacing the pipeline. Changing an alias the pipeline already has still replaces it, since
+  the API cannot change one once set.
+
 ## 1.0.1
 
 - Refreshed the Engine and Agents API specs.

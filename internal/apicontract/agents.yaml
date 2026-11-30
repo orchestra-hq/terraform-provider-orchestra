@@ -17,6 +17,7 @@ paths:
         by a user in the Orchestra UI is visible to that user alone, so an API key
         never sees one. Sessions started for a task run or an incident are visible
         to everyone in the workspace who can view the agent.
+      operationId: list_agent_sessions
       parameters:
       - name: agent_ids
         in: query
@@ -165,6 +166,7 @@ paths:
         turn, but its `prompt.accepted` history event is marked `hidden` so a client
         can leave it out of the conversation. Needs a grant to run the agent, and
         to view the incident when `incidentId` is set.'
+      operationId: create_agent_session
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -218,6 +220,7 @@ paths:
         started by a user in the Orchestra UI is visible to that user alone, so an
         API key never sees one. Sessions started for a task run or an incident are
         visible to everyone in the workspace who can view the agent.
+      operationId: get_agent_session
       parameters:
       - name: session_id
         in: path
@@ -270,6 +273,7 @@ paths:
         by a user in the Orchestra UI is visible to that user alone, so an API key
         never sees one. Sessions started for a task run or an incident are visible
         to everyone in the workspace who can view the agent.'
+      operationId: send_agent_session_message
       parameters:
       - name: session_id
         in: path
@@ -339,6 +343,7 @@ paths:
         that user alone, so an API key never sees one. Sessions started for a task
         run or an incident are visible to everyone in the workspace who can view the
         agent.
+      operationId: get_agent_session_history_messages
       parameters:
       - name: session_id
         in: path
@@ -434,6 +439,7 @@ paths:
         visible to that user alone, so an API key never sees one. Sessions started
         for a task run or an incident are visible to everyone in the workspace who
         can view the agent.'
+      operationId: stream_agent_session_history
       parameters:
       - name: session_id
         in: path
@@ -512,6 +518,7 @@ paths:
         user in the Orchestra UI is visible to that user alone, so an API key never
         sees one. Sessions started for a task run or an incident are visible to everyone
         in the workspace who can view the agent.
+      operationId: cancel_agent_session_prompt
       parameters:
       - name: session_id
         in: path
@@ -573,6 +580,7 @@ paths:
         `path` as `avatar_path` when creating or updating an agent. `url` is a short-lived
         link to the image, and is omitted for an uploaded avatar that is still being
         scanned for malware.'
+      operationId: list_agent_avatars
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -614,6 +622,7 @@ paths:
         are Markdown, `avatarPath` is a `path` from the avatar catalog, `gitEnabled`
         needs the workspace's git connection, and `llmKeyType` picks whose LLM key
         its sessions use. Secrets are returned masked.
+      operationId: create_agent
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -664,6 +673,7 @@ paths:
       description: List the agents in the workspace the credential resolves to, including
         those managed by Orchestra, filtered to the agents the caller may view. Prompts
         and secrets are not included; get an agent by id for those.
+      operationId: list_agents
       parameters:
       - name: search
         in: query
@@ -749,6 +759,7 @@ paths:
       description: Get an agent with its prompts and settings. Secrets are returned
         masked. Returns 404 if the agent does not exist in the workspace the credential
         resolves to.
+      operationId: get_agent
       parameters:
       - name: agent_id
         in: path
@@ -798,6 +809,7 @@ paths:
         A masked secret value keeps the stored secret. An Orchestra-managed agent
         accepts only `gitEnabled`, `secrets`, `llmKeyType` and `allowedEnvironmentIds`,
         which apply to this workspace alone, and refuses any other field with 403.
+      operationId: update_agent
       parameters:
       - name: agent_id
         in: path
@@ -856,6 +868,7 @@ paths:
       summary: Delete an agent
       description: Delete an agent from the workspace the credential resolves to.
         Agents managed by Orchestra cannot be deleted, and are refused with 403.
+      operationId: delete_agent
       parameters:
       - name: agent_id
         in: path
@@ -906,6 +919,7 @@ paths:
       description: List the skills attached to an agent, with each skill's name and
         description. Returns 404 if the agent does not exist in the workspace the
         credential resolves to.
+      operationId: list_agent_skills
       parameters:
       - name: agent_id
         in: path
@@ -977,6 +991,7 @@ paths:
         must be a skill in the same workspace or one managed by Orchestra, and the
         request is refused with 404 if any is not; duplicates are ignored. Agents
         managed by Orchestra cannot have their skills changed.'
+      operationId: set_agent_skills
       parameters:
       - name: agent_id
         in: path
@@ -1037,6 +1052,7 @@ paths:
         is a connection key of the form `<INTEGRATION>_<connection id>`, e.g. `SNOWFLAKE_my_connection`.
         Returns 404 if the agent does not exist in the workspace the credential resolves
         to.
+      operationId: list_agent_integrations
       parameters:
       - name: agent_id
         in: path
@@ -1109,6 +1125,7 @@ paths:
         id>`, e.g. `SNOWFLAKE_my_connection`, and must be a connection in the same
         workspace; the request is refused with 404 if any is not, and with 400 if
         any is limited to environments the agent is not allowed.
+      operationId: set_agent_integrations
       parameters:
       - name: agent_id
         in: path
@@ -1180,6 +1197,7 @@ paths:
         \ provided, the period is the 30 days after `time_from` or before `time_to`.\
         \ The maximum period per request is 366 days, and `time_from` cannot be earlier\
         \ than 2023-01-01.\n</Note>\n\nRequires permission to view account settings."
+      operationId: get_agent_usage
       parameters:
       - name: time_from
         in: query
@@ -1259,6 +1277,7 @@ paths:
       description: List the skills available in the workspace the credential resolves
         to, including those managed by Orchestra. Each skill's `markdown` is omitted;
         fetch a single skill to read it.
+      operationId: list_skills
       parameters:
       - name: search
         in: query
@@ -1351,6 +1370,7 @@ paths:
       description: Create a skill from a markdown document. The markdown must open
         with YAML frontmatter holding the skill's `name` and `description`. Returns
         409 if the workspace already has a skill with that name.
+      operationId: create_skill
       parameters:
       - name: X-Orchestra-Account-Id
         in: header
@@ -1400,6 +1420,7 @@ paths:
       - Skills
       summary: Get a skill
       description: Fetch a single skill, including its full `markdown`.
+      operationId: get_skill
       parameters:
       - name: skill_id
         in: path
@@ -1449,6 +1470,7 @@ paths:
         re-read from the new frontmatter. Skills imported from git are read-only:
         edit the file in the connected repository instead. Skills managed by Orchestra
         cannot be changed.'
+      operationId: update_skill
       parameters:
       - name: skill_id
         in: path
@@ -1508,6 +1530,7 @@ paths:
       description: Delete a skill. Skills managed by Orchestra cannot be deleted.
         Deleting a skill imported from git removes it from Orchestra only; the file
         in the repository is left as it is.
+      operationId: delete_skill
       parameters:
       - name: skill_id
         in: path
@@ -1560,6 +1583,7 @@ paths:
         from git are read-only: edit the file in the connected repository instead.
         Returns 422 if no git provider is connected, 404 if the file is not on the
         branch.'
+      operationId: import_skill
       parameters:
       - name: X-Orchestra-Account-Id
         in: header

@@ -82,6 +82,7 @@ engine:
       - "GET /integrations/jobs"
       - "GET /integrations/{integration}"
       - "GET /sensor_checks/"
+      - "GET /status_classifications/"
 
   git_backed_pipelines:
     reason: >-

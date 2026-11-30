@@ -38,20 +38,27 @@ func PipelineResourceSchema(ctx context.Context) schema.Schema {
 			"alias": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				Description:         "Unique identifier. Letters, numbers, underscores only. Max 255.",
-				MarkdownDescription: "Unique identifier. Letters, numbers and underscores only, max 255 characters. Changing it replaces the pipeline.",
+				Description:         "Unique identifier. Letters, numbers, underscores only. Max 255. Setting it on a pipeline that has none updates it in place; changing it replaces the pipeline.",
+				MarkdownDescription: "Unique identifier. Letters, numbers and underscores only, max 255 characters. Setting it on a pipeline that has none, such as one imported by ID, updates it in place. Changing an alias the pipeline already has replaces the pipeline, since the API cannot change or remove an alias once set.",
 				Validators: []validator.String{
 					stringvalidator.LengthAtMost(255),
 					stringvalidator.RegexMatches(aliasPattern, "must contain only letters, numbers and underscores"),
 				},
-				// UseStateForUnknown is required alongside RequiresReplace on an
+				// UseStateForUnknown is required alongside RequiresReplaceIf on an
 				// Optional+Computed attribute. Without it the value goes unknown
 				// whenever anything else changes, compares unequal to the prior
 				// value, and turns every in-place update into a destroy and
 				// re-create — making Update unreachable.
+				//
+				// PUT /pipelines/{id}/alias gives a pipeline without an alias its
+				// first one, but refuses to change or remove one already set. So
+				// only a pipeline that has an alias is replaced.
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
-					stringplanmodifier.RequiresReplace(),
+					stringplanmodifier.RequiresReplaceIf(func(ctx context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+						resp.RequiresReplace = req.StateValue.ValueString() != ""
+					}, "Changing an alias the pipeline already has replaces the pipeline.",
+						"Changing an alias the pipeline already has replaces the pipeline; setting one on a pipeline without an alias does not."),
 				},
 			},
 			"data": definitionAttribute(),

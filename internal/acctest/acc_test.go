@@ -22,6 +22,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/orchestra-hq/terraform-provider-orchestra/internal/client"
@@ -141,6 +142,39 @@ func TestAccPipeline_folder(t *testing.T) {
 			},
 		},
 	})
+}
+
+// TestAccPipeline_firstAlias proves adding an alias to a pipeline created
+// without one updates it in place through PUT /pipelines/{id}/alias, rather
+// than replacing it. The API leaves the alias null when create omits it.
+func TestAccPipeline_firstAlias(t *testing.T) {
+	preCheck(t)
+	alias := fmt.Sprintf("tf_acc_alias_%d", os.Getpid())
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6,
+		Steps: []resource.TestStep{
+			{
+				Config: pipelineConfigWithoutAlias("abc"),
+				Check:  resource.TestCheckNoResourceAttr("orchestra_pipeline.test", "alias"),
+			},
+			{
+				Config: pipelineConfig(alias, "abc", "", `max_active = "1"`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("orchestra_pipeline.test", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.TestCheckResourceAttr("orchestra_pipeline.test", "alias", alias),
+			},
+		},
+	})
+}
+
+func pipelineConfigWithoutAlias(connector string) string {
+	const placeholder = "tf_acc_placeholder"
+	return strings.Replace(pipelineConfig(placeholder, connector, "", `max_active = "1"`),
+		fmt.Sprintf("alias     = %q\n", placeholder), "", 1)
 }
 
 func pipelineConfig(alias, connector, extra, concurrency string) string {

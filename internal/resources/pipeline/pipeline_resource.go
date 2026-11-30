@@ -190,6 +190,33 @@ func (r *PipelineResource) reconcilePaused(ctx context.Context, plan PipelineMod
 	return nil
 }
 
+// reconcileAlias gives a pipeline without an alias the plan's alias. Neither
+// PUT /pipelines nor the git settings call sets one, and the plan modifier
+// replaces a pipeline whose alias is already set, so this only ever sets a
+// first alias. On success api is replaced by the response, which is newer.
+func (r *PipelineResource) reconcileAlias(ctx context.Context, plan PipelineModel, api *pipelineResponse) error {
+	if plan.Alias.IsNull() || plan.Alias.IsUnknown() {
+		return nil
+	}
+	want := plan.Alias.ValueString()
+	if api.Alias != nil && *api.Alias == want {
+		return nil
+	}
+	if api.Id == nil {
+		return errors.New("the API did not return a pipeline ID to set the alias on")
+	}
+
+	var out pipelineResponse
+	err := r.client.DoJSON(ctx, http.MethodPut, "/pipelines/"+url.PathEscape(*api.Id)+"/alias", nil,
+		map[string]string{"alias": want}, &out)
+	if err != nil {
+		return err
+	}
+	out.Data = api.Data // PipelineResponse carries no definition
+	*api = out
+	return nil
+}
+
 // reconcileFolder moves the pipeline to the plan's folder. PUT /pipelines has
 // no folder, so a change on update is always a second call. On success api is
 // replaced by the move response, which is newer.
@@ -581,7 +608,7 @@ func (r *PipelineResource) Update(ctx context.Context, req resource.UpdateReques
 
 	if plan.Git != nil {
 		if state.Git != nil && *plan.Git == *state.Git {
-			// Only `paused` changed.
+			// Only `paused`, `folder` or `alias` changed.
 			api = responseFrom(state)
 		} else {
 			// Also moves an Orchestra-stored pipeline into git.
@@ -598,8 +625,8 @@ func (r *PipelineResource) Update(ctx context.Context, req resource.UpdateReques
 			}
 		}
 	} else if definitionUnchanged(req.Plan.Raw, req.State.Raw) {
-		// Only `paused` or `folder` changed. Every PUT /pipelines saves a new
-		// version of the definition, so pausing or moving alone should not go
+		// Only `paused`, `folder` or `alias` changed. Every PUT /pipelines saves
+		// a new version of the definition, so pausing or moving alone should not go
 		// through it. State holds the definition with its server-computed
 		// values; the plan has those as unknown.
 		plan.Data = state.Data
@@ -632,6 +659,10 @@ func (r *PipelineResource) Update(ctx context.Context, req resource.UpdateReques
 		}
 	}
 
+	if err := r.reconcileAlias(ctx, plan, &api); err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("alias"), "Cannot set pipeline alias",
+			"The pipeline's alias could not be set. Aliases are unique within the workspace, so check no other pipeline uses it: "+err.Error())
+	}
 	if err := r.reconcilePaused(ctx, plan, &api); err != nil {
 		resp.Diagnostics.AddAttributeError(path.Root("paused"), "Cannot pause pipeline",
 			"The pipeline's paused flag could not be set: "+err.Error())

@@ -22,6 +22,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/orchestra-hq/terraform-provider-orchestra/internal/client"
@@ -141,6 +142,61 @@ func TestAccPipeline_folder(t *testing.T) {
 			},
 		},
 	})
+}
+
+// TestAccPipeline_firstAlias proves adding an alias to a pipeline created
+// without one updates it in place through PUT /pipelines/{id}/alias. If the
+// API assigns an alias on create, the change is a rename, which it refuses, so
+// the plan must replace the pipeline instead. Either way the apply succeeds and
+// the alias sticks.
+func TestAccPipeline_firstAlias(t *testing.T) {
+	preCheck(t)
+	alias := fmt.Sprintf("tf_acc_alias_%d", os.Getpid())
+	var assigned string
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6,
+		Steps: []resource.TestStep{
+			{
+				Config: pipelineConfigWithoutAlias("abc"),
+				Check: resource.TestCheckResourceAttrWith("orchestra_pipeline.test", "alias",
+					func(v string) error { assigned = v; return nil }),
+			},
+			{
+				Config: pipelineConfig(alias, "abc", "", `max_active = "1"`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{aliasPlanCheck{assigned: &assigned}},
+				},
+				Check: resource.TestCheckResourceAttr("orchestra_pipeline.test", "alias", alias),
+			},
+		},
+	})
+}
+
+// aliasPlanCheck expects an in-place update when the pipeline had no alias, and
+// a replacement when the API had already given it one.
+type aliasPlanCheck struct{ assigned *string }
+
+func (c aliasPlanCheck) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	for _, rc := range req.Plan.ResourceChanges {
+		if rc.Address != "orchestra_pipeline.test" {
+			continue
+		}
+		if *c.assigned == "" && !rc.Change.Actions.Update() {
+			resp.Error = fmt.Errorf("setting a first alias planned %v, want an in-place update", rc.Change.Actions)
+		}
+		if *c.assigned != "" && !rc.Change.Actions.Replace() {
+			resp.Error = fmt.Errorf("changing alias %q planned %v, want a replacement", *c.assigned, rc.Change.Actions)
+		}
+		return
+	}
+	resp.Error = errors.New("no planned change for orchestra_pipeline.test")
+}
+
+func pipelineConfigWithoutAlias(connector string) string {
+	const placeholder = "tf_acc_placeholder"
+	return strings.Replace(pipelineConfig(placeholder, connector, "", `max_active = "1"`),
+		fmt.Sprintf("alias     = %q\n", placeholder), "", 1)
 }
 
 func pipelineConfig(alias, connector, extra, concurrency string) string {

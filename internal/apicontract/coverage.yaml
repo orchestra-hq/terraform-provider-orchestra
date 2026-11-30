@@ -84,15 +84,6 @@ engine:
       - "GET /sensor_checks/"
       - "GET /status_classifications/"
 
-  pipeline_alias:
-    reason: >-
-      orchestra_pipeline already sends `alias` in the body of the create and
-      update calls it makes, so the dedicated set-once endpoint adds nothing
-      the resource cannot already do. It also cannot express a rename: the API
-      refuses to change or remove an alias once set.
-    operations:
-      - "PUT /pipelines/{pipeline_id_or_alias}/alias"
-
   git_backed_pipelines:
     reason: >-
       orchestra_pipeline creates a git-backed pipeline with POST /pipelines/import,

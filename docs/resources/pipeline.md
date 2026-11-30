@@ -105,7 +105,7 @@ resource "orchestra_pipeline" "synced" {
 
 ### Optional
 
-- `alias` (String) Unique identifier. Letters, numbers and underscores only, max 255 characters. Changing it replaces the pipeline.
+- `alias` (String) Unique identifier. Letters, numbers and underscores only, max 255 characters. Setting it on a pipeline that has none, such as one imported by ID, updates it in place. Changing an alias the pipeline already has replaces the pipeline, since the API cannot change or remove an alias once set.
 - `data` (Attributes) The pipeline definition: its tasks, schedule, sensors and alerts. (see [below for nested schema](#nestedatt--data))
 - `folder` (String) The folder the pipeline is filed in, such as `finance/daily`. Set it to `""` for no folder. Leave unset to leave it as it is, so a pipeline filed in the Orchestra UI is not moved by the next apply. Changing it moves the pipeline without saving a new version of the definition. A git-backed pipeline's folder is derived from its repository and path, and cannot be set.
 - `git` (Attributes) Sync the definition from a YAML file in a connected repository. The file must already exist on `default_branch`. Terraform manages the link, not the file: changes merged to the file are picked up by Orchestra and are not drift. Changing it updates the link in place. Removing it replaces the pipeline, since the API cannot move a pipeline back into Orchestra storage. (see [below for nested schema](#nestedatt--git))

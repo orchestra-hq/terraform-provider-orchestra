@@ -90,13 +90,20 @@ func (s *stub) paths() []string {
 // test failure.
 func pipelineStub(t *testing.T) (*stub, string) {
 	t.Helper()
+	return pipelineStubWithAlias(t, "daily_sales")
+}
+
+// pipelineStubWithAlias starts the stub with the given alias; "" is a pipeline
+// without one, which the API sends as null.
+func pipelineStubWithAlias(t *testing.T, alias string) (*stub, string) {
+	t.Helper()
 
 	s := &stub{}
 	// Held as raw bytes, not map[string]any: decoding would round integers
 	// above 2^53 and make the stub quietly lossier than the real API.
 	var stored json.RawMessage
 	// The API echoes the alias it was given, so the stub must too.
-	storedAlias := "daily_sales"
+	storedAlias := alias
 	// Only the pause endpoint changes this; POST and PUT /pipelines have no
 	// paused field.
 	paused := false
@@ -110,12 +117,15 @@ func pipelineStub(t *testing.T) (*stub, string) {
 		out := map[string]any{
 			"id": "33333333-3333-3333-3333-333333333333", "name": "daily_sales",
 			"yamlPath": "", "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-01-02T00:00:00Z",
-			"paused": paused, "numTasks": 1, "alias": storedAlias,
+			"paused": paused, "numTasks": 1, "alias": nil,
 			"storageProvider": "ORCHESTRA", "latestVersionNumber": latestVersion,
 			"publishedVersionNumber": publishedVersion,
 		}
 		if stored != nil {
 			out["data"] = stored
+		}
+		if storedAlias != "" {
+			out["alias"] = storedAlias
 		}
 		// The API stores "" as no folder and omits a null one.
 		if folder != "" {
@@ -183,6 +193,19 @@ func pipelineStub(t *testing.T) (*stub, string) {
 		body := s.record(r)
 		paused, _ = body["paused"].(bool)
 		// PipelineResponse: no definition.
+		out := response()
+		delete(out, "data")
+		write(w, http.StatusOK, out)
+	})
+	// Sets a first alias only: the API refuses to change one with 409.
+	mux.HandleFunc("PUT /pipelines/{id}/alias", func(w http.ResponseWriter, r *http.Request) {
+		body := s.record(r)
+		want, _ := body["alias"].(string)
+		if storedAlias != "" && storedAlias != want {
+			write(w, http.StatusConflict, map[string]any{"detail": "Pipeline already has an alias"})
+			return
+		}
+		storedAlias = want
 		out := response()
 		delete(out, "data")
 		write(w, http.StatusOK, out)
@@ -2879,6 +2902,86 @@ func TestPipelineFolder(t *testing.T) {
 	}
 	if !strings.Contains(cleared.String(), `"folder":tftypes.String<"">`) {
 		t.Errorf("state is not at the root: %s", cleared)
+	}
+}
+
+// TestPipelineFirstAliasUpdatesInPlace covers a pipeline without an alias, as
+// one created without it or imported by ID can be. Adding an alias goes through
+// PUT /pipelines/{id}/alias, without replacing the pipeline or saving a new
+// version. Changing it afterwards replaces the pipeline, since the API refuses
+// to change an alias once set.
+func TestPipelineFirstAliasUpdatesInPlace(t *testing.T) {
+	calls, baseURL := pipelineStubWithAlias(t, "")
+	server, schemaResp := newServer(t, baseURL)
+	objType := schemaResp.ResourceSchemas["orchestra_pipeline"].ValueType().(tftypes.Object)
+	comp := computedAttrs(schemaResp.ResourceSchemas["orchestra_pipeline"])
+	const setAlias = "/pipelines/33333333-3333-3333-3333-333333333333/alias"
+
+	config := func(alias any) tftypes.Value {
+		cfg := map[string]any{
+			"published": true,
+			"data": map[string]any{
+				"name": "Daily sales",
+				"tasks": map[string]any{
+					"ingest": map[string]any{
+						"integration":     "FIVETRAN",
+						"integration_job": "FIVETRAN_SYNC_ALL",
+						"parameters":      `{"connector_id":"abc"}`,
+					},
+				},
+			},
+		}
+		if alias != nil {
+			cfg["alias"] = alias
+		}
+		return buildValue(t, objType, cfg)
+	}
+
+	created := planAndApply(t, server, "orchestra_pipeline", objType, tftypes.NewValue(objType, nil), config(nil), comp)
+	if !strings.Contains(created.String(), `"alias":tftypes.String<null>`) {
+		t.Fatalf("want a pipeline without an alias to start from, got %s", created)
+	}
+
+	// planAndApply fails the test if this plans a replacement.
+	aliased := planAndApply(t, server, "orchestra_pipeline", objType, created, config("daily_sales"), comp)
+	if c := calls.find(http.MethodPut, setAlias); c == nil || c.Body["alias"] != "daily_sales" {
+		t.Fatalf("no PUT %s with the alias; calls were %v", setAlias, calls.paths())
+	}
+	if calls.find(http.MethodPut, "/pipelines") != nil {
+		t.Errorf("an alias-only change sent PUT /pipelines, saving a new version; calls were %v", calls.paths())
+	}
+	if !strings.Contains(aliased.String(), `"alias":tftypes.String<"daily_sales">`) {
+		t.Errorf("state does not hold the new alias: %s", aliased)
+	}
+
+	priorDV, err := tfprotov6.NewDynamicValue(objType, aliased)
+	if err != nil {
+		t.Fatalf("prior state: %v", err)
+	}
+	renamed := config("weekly_sales")
+	configDV, err := tfprotov6.NewDynamicValue(objType, renamed)
+	if err != nil {
+		t.Fatalf("config: %v", err)
+	}
+	proposedDV, err := tfprotov6.NewDynamicValue(objType, proposedNew(aliased, renamed, comp))
+	if err != nil {
+		t.Fatalf("proposed state: %v", err)
+	}
+	planResp, err := server.PlanResourceChange(context.Background(), &tfprotov6.PlanResourceChangeRequest{
+		TypeName: "orchestra_pipeline", PriorState: &priorDV, ProposedNewState: &proposedDV, Config: &configDV,
+	})
+	if err != nil {
+		t.Fatalf("PlanResourceChange: %v", err)
+	}
+	failOnError(t, "plan", planResp.Diagnostics)
+	replaced := false
+	for _, p := range planResp.RequiresReplace {
+		if p.Equal(tftypes.NewAttributePath().WithAttributeName("alias")) {
+			replaced = true
+		}
+	}
+	if !replaced {
+		t.Errorf("changing an existing alias did not plan a replacement; the API refuses it with 409")
 	}
 }
 

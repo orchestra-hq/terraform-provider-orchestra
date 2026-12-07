@@ -7413,8 +7413,8 @@ components:
           - type: 'null'
           title: Statuses
           description: 'List of pipeline run statuses that trigger this pipeline.
-            Available values: SUCCEEDED, FAILED, WARNING, CANCELLED. If omitted, triggers
-            on SUCCEEDED and WARNING only.'
+            Available values: SUCCEEDED, WARNING, FAILED, SKIPPED, CANCELLED. If omitted,
+            triggers on SUCCEEDED and WARNING only.'
         runInputs:
           anyOf:
           - additionalProperties: true
@@ -10875,6 +10875,7 @@ components:
           type: array
           title: Classifications
           description: The groups this status belongs to, such as `completed` or `cancellable`.
+            Only the groups clients decide on are listed.
       additionalProperties: false
       type: object
       required:

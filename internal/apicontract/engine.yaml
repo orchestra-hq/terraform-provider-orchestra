@@ -711,10 +711,10 @@ paths:
           PIPELINE_STARTED, PIPELINE_UPDATED, PRODUCT_CREATED, PRODUCT_DELETED, PRODUCT_UPDATED,
           SERVICE_ACCOUNT_API_KEY_CREATED, SERVICE_ACCOUNT_API_KEY_DELETED, SERVICE_ACCOUNT_CREATED,
           SERVICE_ACCOUNT_DELETED, SERVICE_ACCOUNT_UPDATED, SKILL_CREATED, SKILL_DELETED,
-          SKILL_IMPORTED, SKILL_UPDATED, TASK_RUN_OUTPUT_SET, USER_ADDED_TO_ACCOUNT,
-          USER_ADDED_TO_GROUP, USER_API_KEY_CREATED, USER_API_KEY_DELETED, USER_CREATED,
-          USER_DEACTIVATED, USER_MIGRATED, USER_REACTIVATED, USER_REMOVED_FROM_GROUP,
-          USER_UPDATED.'
+          SKILL_IMPORTED, SKILL_UPDATED, TASK_RUN_ARTIFACT_DOWNLOADED, TASK_RUN_LOG_DOWNLOADED,
+          TASK_RUN_OUTPUT_SET, USER_ADDED_TO_ACCOUNT, USER_ADDED_TO_GROUP, USER_API_KEY_CREATED,
+          USER_API_KEY_DELETED, USER_CREATED, USER_DEACTIVATED, USER_MIGRATED, USER_REACTIVATED,
+          USER_REMOVED_FROM_GROUP, USER_UPDATED.'
       - name: resource_type
         in: query
         required: false
@@ -3823,8 +3823,9 @@ paths:
       description: 'Give a pipeline that has no alias its alias, selecting it by pipeline
         ID or its current alias. An alias can be set once and can''t be changed or
         removed afterwards: repeating the request with the alias the pipeline already
-        has changes nothing, and a different alias returns 409. Works for Orchestra-backed
-        and git-backed pipelines.'
+        has changes nothing, and a different alias returns 409. An alias that pipeline
+        triggers already name returns 400 if it would make those triggers circular.
+        Works for Orchestra-backed and git-backed pipelines.'
       operationId: set_pipeline_alias
       parameters:
       - name: pipeline_id_or_alias
@@ -5380,6 +5381,7 @@ components:
       - ACA_RUN_JOB
       - ADF_PIPELINE_RUN
       - ADLS_SENSOR
+      - AGILE_DATA_ENGINE_RUN_WORKFLOW
       - AIRBYTE_CLOUD_JOB
       - AIRBYTE_SERVER_JOB
       - AIRFLOW_RUN_DAG
@@ -5389,6 +5391,8 @@ components:
       - APPROVAL
       - ARCH_SYNC_PIPELINE
       - ASTRATO_FETCH_VISUALISATION_DATA
+      - ATTIO_QUERY_RECORDS
+      - ATTIO_UPSERT_RECORD
       - AWS_EC2_SSM_RUN_SCRIPT
       - AWS_ECS_RUN_TASK
       - AWS_EKS_RUN_JOB
@@ -5466,6 +5470,8 @@ components:
       - MARIADB_RUN_QUERY
       - MATILLION_ETL_RUN_JOB
       - MATILLION_EXECUTE_PIPELINE
+      - METABASE_REFRESH_DASHBOARD
+      - METABASE_REFRESH_QUESTION
       - METAPLANE_RUN_MONITOR
       - MONGODB_RUN_COMMAND
       - MONGODB_RUN_TEST
@@ -5508,6 +5514,7 @@ components:
       - SNOWFLAKE_RUN_QUERY
       - SNOWFLAKE_RUN_TEST
       - SNOWFLAKE_SCHEMA_VALIDATION
+      - SPOTFIRE_TRIGGER_AUTOMATION_JOB
       - SQL_MESH_EXECUTE_JOB
       - SQL_SERVER_RUN_QUERY
       - STITCH_SYNC
@@ -5527,11 +5534,13 @@ components:
     IntegrationsEnum:
       type: string
       enum:
+      - AGILE_DATA_ENGINE
       - AIRBYTE_CLOUD
       - AIRBYTE_SERVER
       - AIRFLOW
       - ARCH
       - ASTRATO
+      - ATTIO
       - ALTERYX_SERVER
       - ANTHROPIC
       - AWS_EC2
@@ -5613,6 +5622,7 @@ components:
       - MARIADB
       - MATILLION
       - MATILLION_ETL
+      - METABASE
       - METAPLANE
       - MICROSOFT_TEAMS
       - MICROSTRATEGY
@@ -5650,12 +5660,14 @@ components:
       - SNOWFLAKE
       - SNOWPLOW
       - SODA
+      - SPOTFIRE
       - SQL_MESH
       - SQL_SERVER
       - STITCH
       - STREAMKAP
       - TABLEAU_CLOUD
       - TALEND_CLOUD
+      - TELEGRAM
       - THOUGHTSPOT
       - TOBIKO_CLOUD
       - TYPESAFE
@@ -5722,6 +5734,7 @@ components:
       - MICROSOFT_TEAMS
       - PAGER_DUTY
       - SLACK
+      - TELEGRAM
       - WEBHOOK
       title: NotificationTypesEnum
     OperationCostUnits:
@@ -6269,12 +6282,20 @@ components:
         triggerEvents:
           anyOf:
           - items:
-              $ref: '#/components/schemas/TriggerEventModel'
+              oneOf:
+              - $ref: '#/components/schemas/PipelineTriggerEventModel'
+              - $ref: '#/components/schemas/TaskTriggerEventModel'
+              discriminator:
+                propertyName: type
+                mapping:
+                  pipeline: '#/components/schemas/PipelineTriggerEventModel'
+                  task: '#/components/schemas/TaskTriggerEventModel'
             type: array
           - type: 'null'
           title: Triggerevents
-          description: List of pipeline completion events that trigger this pipeline.
-            Triggers use OR-logic -- any single trigger firing starts a pipeline run.
+          description: List of pipeline or task completion events that trigger this
+            pipeline. Triggers use OR-logic -- any single trigger firing starts a
+            pipeline run.
         webhook:
           $ref: '#/components/schemas/WebhookModel'
           description: Webhook configuration for manual/API triggers. Triggers use
@@ -6645,12 +6666,20 @@ components:
         triggerEvents:
           anyOf:
           - items:
-              $ref: '#/components/schemas/TriggerEventModel'
+              oneOf:
+              - $ref: '#/components/schemas/PipelineTriggerEventModel'
+              - $ref: '#/components/schemas/TaskTriggerEventModel'
+              discriminator:
+                propertyName: type
+                mapping:
+                  pipeline: '#/components/schemas/PipelineTriggerEventModel'
+                  task: '#/components/schemas/TaskTriggerEventModel'
             type: array
           - type: 'null'
           title: Triggerevents
-          description: List of pipeline completion events that trigger this pipeline.
-            Triggers use OR-logic -- any single trigger firing starts a pipeline run.
+          description: List of pipeline or task completion events that trigger this
+            pipeline. Triggers use OR-logic -- any single trigger firing starts a
+            pipeline run.
         webhook:
           $ref: '#/components/schemas/WebhookModel'
           description: Webhook configuration for manual/API triggers. Triggers use
@@ -7389,60 +7418,6 @@ components:
         and
 
         viewing the state machine JSON definition.'
-    TriggerEventModel:
-      properties:
-        type:
-          type: string
-          const: pipeline
-          title: Type
-          description: Event type. Currently only 'pipeline' is supported.
-        pipelineId:
-          anyOf:
-          - type: string
-            format: uuid4
-          - type: string
-            const: '*'
-          title: Pipelineid
-          description: UUID of the pipeline whose completion triggers this pipeline.
-            If 'ANY', triggers on any pipeline completion.
-        statuses:
-          anyOf:
-          - items:
-              $ref: '#/components/schemas/PipelineRunStatus'
-            type: array
-          - type: 'null'
-          title: Statuses
-          description: 'List of pipeline run statuses that trigger this pipeline.
-            Available values: SUCCEEDED, WARNING, FAILED, SKIPPED, CANCELLED. If omitted,
-            triggers on SUCCEEDED and WARNING only.'
-        runInputs:
-          anyOf:
-          - additionalProperties: true
-            type: object
-          - type: 'null'
-          title: Runinputs
-          description: Input values to pass to the triggered pipeline run.
-        inputSet:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Inputset
-          description: Name of an entry in the pipeline's input_sets whose values
-            fill the inputs this run does not supply.
-      additionalProperties: false
-      type: object
-      required:
-      - type
-      - pipelineId
-      title: TriggerEventModel
-      description: 'Defines a pipeline completion event that triggers this pipeline.
-
-
-        Enables pipeline chaining where completion of one pipeline automatically
-
-        triggers another. Can filter by completion status. Triggers use OR-logic --
-
-        any single trigger firing starts the pipeline.'
     TriggeredByApiModel:
       properties:
         triggerType:
@@ -7483,6 +7458,17 @@ components:
             format: uuid4
           - type: 'null'
           title: Pipelinerunid
+        taskId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Taskid
+        taskRunId:
+          anyOf:
+          - type: string
+            format: uuid4
+          - type: 'null'
+          title: Taskrunid
         userId:
           anyOf:
           - type: string
@@ -8034,6 +8020,7 @@ components:
             - textarea
             - checkbox
             - switch
+            - copy
           - type: 'null'
           title: Display
         allow_file_upload:
@@ -8130,6 +8117,16 @@ components:
           - type: integer
           - type: 'null'
           title: Max
+        requires_hybrid_compute:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Requires Hybrid Compute
+        skips_validation:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Skips Validation
       additionalProperties: false
       type: object
       required:
@@ -9917,6 +9914,8 @@ components:
       - SKILL_DELETED
       - SKILL_IMPORTED
       - SKILL_UPDATED
+      - TASK_RUN_ARTIFACT_DOWNLOADED
+      - TASK_RUN_LOG_DOWNLOADED
       - TASK_RUN_OUTPUT_SET
       - USER_ADDED_TO_ACCOUNT
       - USER_ADDED_TO_GROUP
@@ -10155,6 +10154,9 @@ components:
           type: array
           maxItems: 20
           title: Subscribers
+          description: Emails, or Slack user groups written as Slack's own mention,
+            e.g. `!subteam^S0A6R0YDZKP`. Slack alerts tag groups; other destinations
+            ignore them.
           default: []
         alerts:
           $ref: '#/components/schemas/MonitorAlerts'
@@ -10882,6 +10884,128 @@ components:
       - value
       - classifications
       title: StatusMemberResponse
+    PipelineTriggerEventModel:
+      properties:
+        type:
+          type: string
+          const: pipeline
+          title: Type
+          description: 'Event type: ''pipeline'' fires when a pipeline run finishes.'
+        pipelineId:
+          anyOf:
+          - type: string
+            format: uuid4
+          - type: string
+            const: '*'
+          - type: string
+            maxLength: 255
+            pattern: ^[A-Za-z0-9_]+$
+          title: Pipelineid
+          description: ID or alias of the pipeline whose completion triggers this
+            pipeline. An alias matches whichever pipeline has it when the run finishes,
+            so it can name a pipeline that does not exist yet. If '*', triggers on
+            any pipeline completion.
+        statuses:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/PipelineRunStatus'
+            type: array
+          - type: 'null'
+          title: Statuses
+          description: 'List of pipeline run statuses that trigger this pipeline.
+            Available values: SUCCEEDED, WARNING, FAILED, SKIPPED, CANCELLED. If omitted,
+            triggers on SUCCEEDED and WARNING only.'
+        runInputs:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Runinputs
+          description: Input values to pass to the triggered pipeline run. Values
+            can read the run that fired it as ${{ outputs.pipeline_run }}.
+        inputSet:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Inputset
+          description: Name of an entry in the pipeline's input_sets whose values
+            fill the inputs this run does not supply.
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - pipelineId
+      title: PipelineTriggerEventModel
+      description: 'Defines a pipeline completion event that triggers this pipeline.
+
+
+        Enables pipeline chaining where completion of one pipeline automatically
+
+        triggers another. Can filter by completion status. Triggers use OR-logic --
+
+        any single trigger firing starts the pipeline.'
+    TaskTriggerEventModel:
+      properties:
+        type:
+          type: string
+          const: task
+          title: Type
+          description: 'Event type: ''task'' fires when the final attempt of a task
+            run finishes.'
+        pipelineId:
+          type: string
+          format: uuid4
+          title: Pipelineid
+          description: UUID of the pipeline that holds the task.
+        taskId:
+          type: string
+          minLength: 1
+          title: Taskid
+          description: ID of the task in pipeline_id whose completion triggers this
+            pipeline.
+        statuses:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/TaskRunStatus'
+            type: array
+          - type: 'null'
+          title: Statuses
+          description: 'List of task run statuses that trigger this pipeline. Available
+            values: SKIPPED, SUCCEEDED, WARNING, FAILED, CANCELLED. If omitted, triggers
+            on SUCCEEDED and WARNING only.'
+        runInputs:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Runinputs
+          description: Input values to pass to the triggered pipeline run. Values
+            can read the task run that fired it as ${{ outputs.task_run }}, and its
+            pipeline run as ${{ outputs.pipeline_run }}.
+        inputSet:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Inputset
+          description: Name of an entry in the pipeline's input_sets whose values
+            fill the inputs this run does not supply.
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - pipelineId
+      - taskId
+      title: TaskTriggerEventModel
+      description: 'Defines a task completion event that triggers this pipeline.
+
+
+        Fires when the final attempt of a task in another pipeline finishes, even
+        while that
+
+        pipeline is still running. Triggers use OR-logic -- any single trigger firing
+        starts the
+
+        pipeline.'
   securitySchemes:
     ApiKey:
       type: http

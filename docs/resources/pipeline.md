@@ -142,7 +142,7 @@ Optional:
 - `sensors` (Attributes Map) Sensors keyed by sensor ID. A sensor triggers the pipeline once all of its checks pass. (see [below for nested schema](#nestedatt--data--sensors))
 - `task_groups` (Attributes Map) Task groups keyed by group ID. Groups are the primary way to build a DAG; dependencies between them define execution order. Group IDs must not collide with `tasks` keys — both are merged into the API's single `pipeline` object. (see [below for nested schema](#nestedatt--data--task_groups))
 - `tasks` (Attributes Map) Standalone top-level tasks keyed by task ID, for pipelines that do not need grouping. Task IDs must not collide with `task_groups` keys. (see [below for nested schema](#nestedatt--data--tasks))
-- `trigger_events` (Attributes List) Pipeline completion events that trigger this pipeline. (see [below for nested schema](#nestedatt--data--trigger_events))
+- `trigger_events` (Attributes List) Pipeline or task completion events that trigger this pipeline. (see [below for nested schema](#nestedatt--data--trigger_events))
 - `version` (String) Pipeline schema version. Currently only `v1` is supported.
 - `webhook` (Attributes) Webhook configuration for manual and API triggers. (see [below for nested schema](#nestedatt--data--webhook))
 
@@ -607,14 +607,15 @@ Optional:
 
 Required:
 
-- `pipeline_id` (String) UUID of the pipeline whose completion triggers this one, or `*` for any pipeline.
+- `pipeline_id` (String) ID or alias of the pipeline whose completion triggers this one, or `*` for any pipeline. An alias matches whichever pipeline has it when the run finishes. For a `task` event, the UUID of the pipeline that holds the task.
 
 Optional:
 
 - `input_set` (String) Name of an entry in the pipeline's input_sets whose values fill the inputs this run does not supply.
 - `run_inputs` (String) Input values to pass to the triggered pipeline run, as a JSON object.
-- `statuses` (List of String) Pipeline run statuses that fire the trigger.
-- `type` (String) Event type. Currently only `pipeline` is supported.
+- `statuses` (List of String) Pipeline run statuses (or task run statuses, for a task event) that fire the trigger. Defaults to SUCCEEDED and WARNING.
+- `task_id` (String) ID of the task in `pipeline_id` whose completion triggers this pipeline. Required when `type` is `task`, and not allowed otherwise.
+- `type` (String) Event type: `pipeline` fires when a pipeline run finishes, `task` when the final attempt of a task finishes.
 
 
 <a id="nestedatt--data--webhook"></a>

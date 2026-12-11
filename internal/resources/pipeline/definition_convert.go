@@ -212,6 +212,7 @@ func definitionToWire(def *definitionTF, root path.Path, diags *diag.Diagnostics
 		out.TriggerEvents = append(out.TriggerEvents, wireTriggerEvent{
 			Type:       typ,
 			PipelineID: t.PipelineID.ValueString(),
+			TaskID:     strPtrOrNil(t.TaskID),
 			Statuses:   tfconv.GoStrings(t.Statuses),
 			RunInputs:  jsonObject(t.RunInputs, p.AtName("run_inputs"), diags),
 			InputSet:   strPtrOrNil(t.InputSet),
@@ -485,6 +486,7 @@ func definitionFromWire(w *wireDefinition) (*definitionTF, error) {
 		out.TriggerEvents = append(out.TriggerEvents, triggerEventTF{
 			Type:       types.StringValue(t.Type),
 			PipelineID: types.StringValue(t.PipelineID),
+			TaskID:     tfString(t.TaskID),
 			Statuses:   tfconv.Strings(t.Statuses),
 			RunInputs:  tfRawJSON(t.RunInputs),
 			InputSet:   tfString(t.InputSet),

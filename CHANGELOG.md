@@ -5,6 +5,8 @@ This file covers minor and major releases. Weekly patch releases list their merg
 
 ## Unreleased
 
+- `orchestra_pipeline`: `trigger_events` accepts `type = "task"` with a `task_id`, which fires the pipeline when a
+  task in another pipeline finishes. `pipeline_id` also accepts a pipeline alias.
 - `orchestra_pipeline`: setting `alias` on a pipeline that has none, such as one imported by ID, now updates it
   in place instead of replacing the pipeline. Changing an alias the pipeline already has still replaces it, since
   the API cannot change one once set.

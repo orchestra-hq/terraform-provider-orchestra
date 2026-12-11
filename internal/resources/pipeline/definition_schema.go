@@ -67,7 +67,7 @@ func definitionAttribute() schema.Attribute {
 			"trigger_events": schema.ListNestedAttribute{
 				Optional:     true,
 				NestedObject: triggerEventSchema(),
-				Description:  "Pipeline completion events that trigger this pipeline.",
+				Description:  "Pipeline or task completion events that trigger this pipeline.",
 			},
 			"webhook": schema.SingleNestedAttribute{
 				Optional:   true,
@@ -438,23 +438,29 @@ func triggerEventSchema() schema.NestedAttributeObject {
 		Attributes: map[string]schema.Attribute{
 			"pipeline_id": schema.StringAttribute{
 				Required:            true,
-				Description:         "UUID of the pipeline whose completion triggers this one, or '*' for any pipeline.",
-				MarkdownDescription: "UUID of the pipeline whose completion triggers this one, or `*` for any pipeline.",
+				Description:         "ID or alias of the pipeline whose completion triggers this one, or '*' for any pipeline. For a task event, the UUID of the pipeline that holds the task.",
+				MarkdownDescription: "ID or alias of the pipeline whose completion triggers this one, or `*` for any pipeline. An alias matches whichever pipeline has it when the run finishes. For a `task` event, the UUID of the pipeline that holds the task.",
+			},
+			"task_id": schema.StringAttribute{
+				Optional:            true,
+				Description:         "ID of the task in pipeline_id whose completion triggers this pipeline. Required when type is 'task', and not allowed otherwise.",
+				MarkdownDescription: "ID of the task in `pipeline_id` whose completion triggers this pipeline. Required when `type` is `task`, and not allowed otherwise.",
+				Validators:          []validator.String{stringvalidator.LengthAtLeast(1)},
 			},
 			"type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("pipeline"),
-				Description:         "Event type. Currently only 'pipeline' is supported.",
-				MarkdownDescription: "Event type. Currently only `pipeline` is supported.",
-				Validators:          []validator.String{stringvalidator.OneOf("pipeline")},
+				Description:         "Event type: 'pipeline' fires when a pipeline run finishes, 'task' when the final attempt of a task finishes.",
+				MarkdownDescription: "Event type: `pipeline` fires when a pipeline run finishes, `task` when the final attempt of a task finishes.",
+				Validators:          []validator.String{stringvalidator.OneOf("pipeline", "task")},
 			},
 			"statuses": schema.ListAttribute{
 				Optional:    true,
 				ElementType: types.StringType,
-				Description: "Pipeline run statuses that fire the trigger.",
+				Description: "Pipeline run statuses (or task run statuses, for a task event) that fire the trigger. Defaults to SUCCEEDED and WARNING.",
 				Validators: []validator.List{
-					listvalidator.ValueStringsAre(stringvalidator.OneOf(enums.PipelineRunStatuses...)),
+					listvalidator.ValueStringsAre(stringvalidator.OneOf(triggerStatuses()...)),
 				},
 			},
 			"run_inputs": schema.StringAttribute{
@@ -710,3 +716,17 @@ func webhookObjectType() types.ObjectType {
 // templatePattern is the spec's pattern for the template half of a
 // ParameterizedEnumStr.
 var templatePattern = regexp.MustCompile(`\$\{\{\s*([^}]+?)\s*\}\}`)
+
+// triggerStatuses is the union of pipeline and task run statuses; which set
+// applies depends on the sibling `type`, which ValidateConfig checks.
+func triggerStatuses() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, s := range append(append([]string{}, enums.PipelineRunStatuses...), enums.TaskRunStatuses...) {
+		if !seen[s] {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	return out
+}

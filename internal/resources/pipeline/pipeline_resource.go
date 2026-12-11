@@ -332,6 +332,22 @@ func (r *PipelineResource) ValidateConfig(ctx context.Context, req resource.Vali
 		}
 	}
 
+	// A task event names a task; a pipeline event has no such field.
+	for i, t := range model.Data.TriggerEvents {
+		if t.Type.IsUnknown() || t.TaskID.IsUnknown() {
+			continue
+		}
+		p := path.Root("data").AtName("trigger_events").AtListIndex(i)
+		isTask := t.Type.ValueString() == "task"
+		hasTask := !t.TaskID.IsNull()
+		if isTask && !hasTask {
+			resp.Diagnostics.AddAttributeError(p.AtName("task_id"), "Missing task_id", "A trigger event of type \"task\" fires on one task, so set `task_id` to its ID.")
+		}
+		if !isTask && hasTask {
+			resp.Diagnostics.AddAttributeError(p.AtName("task_id"), "task_id on a pipeline event", "`task_id` only applies to events of type \"task\"; remove it or set `type = \"task\"`.")
+		}
+	}
+
 	if len(model.Data.TaskGroups) == 0 && len(model.Data.Tasks) == 0 {
 		resp.Diagnostics.AddAttributeError(
 			path.Root("data"),

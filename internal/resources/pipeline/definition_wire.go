@@ -110,6 +110,7 @@ type wireSensorCheck struct {
 type wireTriggerEvent struct {
 	Type       string          `json:"type"`
 	PipelineID string          `json:"pipelineId"`
+	TaskID     *string         `json:"taskId,omitempty"`
 	Statuses   []string        `json:"statuses"`
 	RunInputs  json.RawMessage `json:"runInputs,omitempty"`
 	InputSet   *string         `json:"inputSet,omitempty"`

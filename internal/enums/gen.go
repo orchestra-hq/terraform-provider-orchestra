@@ -25,6 +25,7 @@ var enums = [][2]string{
 	{"NotificationTypesEnum", "NotificationTypes"},
 	{"OperationType", "OperationTypes"},
 	{"PipelineRunStatus", "PipelineRunStatuses"},
+	{"TaskRunStatus", "TaskRunStatuses"},
 	{"StorageProvider", "StorageProviders"},
 	{"AssetTypeEnum", "AssetTypes"},
 	{"AssetStatus", "AssetStatuses"},

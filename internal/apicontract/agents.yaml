@@ -60,10 +60,10 @@ paths:
               $ref: '#/components/schemas/AgentSessionModeEnum'
           - type: 'null'
           description: Only return sessions started in these modes. Repeat the parameter
-            to match any of several. One of `USER`, `TASK_RUN`, `INCIDENT`.
+            to match any of several. One of `USER`, `TASK_RUN`, `INCIDENT`, `SERVICE_ACCOUNT`.
           title: Session Mode
         description: Only return sessions started in these modes. Repeat the parameter
-          to match any of several. One of `USER`, `TASK_RUN`, `INCIDENT`.
+          to match any of several. One of `USER`, `TASK_RUN`, `INCIDENT`, `SERVICE_ACCOUNT`.
       - name: incident_id
         in: query
         required: false
@@ -1781,6 +1781,7 @@ components:
       - USER
       - TASK_RUN
       - INCIDENT
+      - SERVICE_ACCOUNT
       title: AgentSessionModeEnum
     AgentSessionModelEnum:
       type: string
@@ -1792,6 +1793,9 @@ components:
       - claude-sonnet-5
       - claude-opus-5-5
       - claude-sonnet-5-5
+      - claude-haiku-5-5
+      - gpt-6.2-sol
+      - gpt-6.2-astra
       title: AgentSessionModelEnum
     AgentSessionResponse:
       properties:
@@ -2223,11 +2227,13 @@ components:
     IntegrationsEnum:
       type: string
       enum:
+      - AGILE_DATA_ENGINE
       - AIRBYTE_CLOUD
       - AIRBYTE_SERVER
       - AIRFLOW
       - ARCH
       - ASTRATO
+      - ATTIO
       - ALTERYX_SERVER
       - ANTHROPIC
       - AWS_EC2
@@ -2309,6 +2315,7 @@ components:
       - MARIADB
       - MATILLION
       - MATILLION_ETL
+      - METABASE
       - METAPLANE
       - MICROSOFT_TEAMS
       - MICROSTRATEGY
@@ -2346,12 +2353,14 @@ components:
       - SNOWFLAKE
       - SNOWPLOW
       - SODA
+      - SPOTFIRE
       - SQL_MESH
       - SQL_SERVER
       - STITCH
       - STREAMKAP
       - TABLEAU_CLOUD
       - TALEND_CLOUD
+      - TELEGRAM
       - THOUGHTSPOT
       - TOBIKO_CLOUD
       - TYPESAFE

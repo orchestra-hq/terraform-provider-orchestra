@@ -104,6 +104,7 @@ type sensorCheckTF struct {
 type triggerEventTF struct {
 	Type       types.String         `tfsdk:"type"`
 	PipelineID types.String         `tfsdk:"pipeline_id"`
+	TaskID     types.String         `tfsdk:"task_id"`
 	Statuses   []types.String       `tfsdk:"statuses"`
 	RunInputs  jsontypes.Normalized `tfsdk:"run_inputs"`
 	InputSet   types.String         `tfsdk:"input_set"`

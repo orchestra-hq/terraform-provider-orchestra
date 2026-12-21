@@ -66,12 +66,16 @@ type wireAction struct {
 	Mute     bool    `json:"mute"`
 	Severity *string `json:"severity,omitempty"`
 	Assignee *string `json:"assignee,omitempty"`
+	// Always sent: a PUT replaces the object, and omitting a source resets it to "orchestra".
+	AssigneeSource string `json:"assigneeSource"`
 	// Never omitted, so the stored value is the planned [] rather than the server's default.
-	Subscribers []string    `json:"subscribers"`
-	Alerts      *wireAlerts `json:"alerts,omitempty"`
+	Subscribers       []string    `json:"subscribers"`
+	SubscribersSource string      `json:"subscribersSource"`
+	Alerts            *wireAlerts `json:"alerts,omitempty"`
 }
 
 type wireAlerts struct {
+	DestinationsSource             string                   `json:"destinationsSource"`
 	Destinations                   []alerts.WireDestination `json:"destinations,omitempty"`
 	AlsoSendToPipelineDestinations bool                     `json:"alsoSendToPipelineDestinations"`
 }

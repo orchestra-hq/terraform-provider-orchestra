@@ -2060,10 +2060,18 @@ func monitorStub(t *testing.T) (*stub, string) {
 			if _, ok := a["subscribers"]; !ok {
 				a["subscribers"] = []any{}
 			}
+			for _, k := range []string{"assigneeSource", "subscribersSource"} {
+				if _, ok := a[k]; !ok {
+					a[k] = "orchestra"
+				}
+			}
 			al, _ := a["alerts"].(map[string]any)
 			if al == nil {
 				al = map[string]any{}
 				a["alerts"] = al
+			}
+			if _, ok := al["destinationsSource"]; !ok {
+				al["destinationsSource"] = "orchestra"
 			}
 			if _, ok := al["alsoSendToPipelineDestinations"]; !ok {
 				al["alsoSendToPipelineDestinations"] = false
@@ -2131,6 +2139,40 @@ func monitorValue(t *testing.T, objType tftypes.Object, name, channel string) tf
 			},
 		},
 	})
+}
+
+// TestMonitorRoutingSources checks that `dbt_meta` routing sources reach the
+// API on create and come back unchanged, and that unset ones are sent as the
+// "orchestra" default rather than omitted (a PUT would reset an omitted one).
+func TestMonitorRoutingSources(t *testing.T) {
+	calls, baseURL := monitorStub(t)
+	server, schemaResp := newServer(t, baseURL)
+	objType := schemaResp.ResourceSchemas["orchestra_monitor"].ValueType().(tftypes.Object)
+	comp := computedAttrs(schemaResp.ResourceSchemas["orchestra_monitor"])
+
+	planAndApply(t, server, "orchestra_monitor", objType, tftypes.NewValue(objType, nil),
+		buildValue(t, objType, map[string]any{
+			"name":     "routing",
+			"group_by": []any{"pipeline"},
+			"match":    map[string]any{"integrations": []any{"SNOWFLAKE"}},
+			"action": map[string]any{
+				"assignee_source": "dbt_meta",
+				"alerts":          map[string]any{"destinations_source": "dbt_meta"},
+			},
+		}), comp)
+
+	create := calls.find(http.MethodPost, "/monitors")
+	if create == nil {
+		t.Fatalf("no POST /monitors; calls were %v", calls.paths())
+	}
+	action, _ := create.Body["action"].(map[string]any)
+	alertsBody, _ := action["alerts"].(map[string]any)
+	if action["assigneeSource"] != "dbt_meta" || alertsBody["destinationsSource"] != "dbt_meta" {
+		t.Errorf("dbt_meta sources not sent: %#v", action)
+	}
+	if action["subscribersSource"] != "orchestra" {
+		t.Errorf("subscribersSource = %#v, want the orchestra default", action["subscribersSource"])
+	}
 }
 
 // TestMonitorLifecycle covers create, in-place update, read and delete, and —

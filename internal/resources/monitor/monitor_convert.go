@@ -47,14 +47,17 @@ func toWire(m monitorModel, diags *diag.Diagnostics) wireDefinition {
 
 	if m.Action != nil {
 		a := &wireAction{
-			Mute:     m.Action.Mute.ValueBool(),
-			Severity: tfconv.StringPtrOrNil(m.Action.Severity),
-			Assignee: tfconv.StringPtrOrNil(m.Action.Assignee),
+			Mute:              m.Action.Mute.ValueBool(),
+			Severity:          tfconv.StringPtrOrNil(m.Action.Severity),
+			Assignee:          tfconv.StringPtrOrNil(m.Action.Assignee),
+			AssigneeSource:    m.Action.AssigneeSource.ValueString(),
+			SubscribersSource: m.Action.SubscribersSource.ValueString(),
 			// Non-nil, so none is sent as [] rather than null.
 			Subscribers: append([]string{}, tfconv.GoStrings(m.Action.Subscribers)...),
 		}
 		if m.Action.Alerts != nil {
 			a.Alerts = &wireAlerts{
+				DestinationsSource: m.Action.Alerts.DestinationsSource.ValueString(),
 				Destinations: alerts.ToWire(m.Action.Alerts.Destinations,
 					path.Root("action").AtName("alerts").AtName("destinations"), diags),
 				AlsoSendToPipelineDestinations: m.Action.Alerts.AlsoSendToPipelineDestinations.ValueBool(),
@@ -125,14 +128,17 @@ func apply(m *monitorModel, api wireMonitorResponse) {
 	m.Action = nil
 	if d.Action != nil {
 		a := &actionTF{
-			Mute:     types.BoolValue(d.Action.Mute),
-			Severity: tfconv.String(d.Action.Severity),
-			Assignee: tfconv.String(d.Action.Assignee),
+			Mute:              types.BoolValue(d.Action.Mute),
+			Severity:          tfconv.String(d.Action.Severity),
+			Assignee:          tfconv.String(d.Action.Assignee),
+			AssigneeSource:    types.StringValue(sourceOrDefault(d.Action.AssigneeSource)),
+			SubscribersSource: types.StringValue(sourceOrDefault(d.Action.SubscribersSource)),
 			// Never null: the schema defaults it to [].
 			Subscribers: tfconv.Strings(append([]string{}, d.Action.Subscribers...)),
 		}
 		if d.Action.Alerts != nil {
 			a.Alerts = &alertsTF{
+				DestinationsSource:             types.StringValue(sourceOrDefault(d.Action.Alerts.DestinationsSource)),
 				Destinations:                   alerts.FromWire(d.Action.Alerts.Destinations),
 				AlsoSendToPipelineDestinations: types.BoolValue(d.Action.Alerts.AlsoSendToPipelineDestinations),
 			}
@@ -177,4 +183,13 @@ func groupByFromWire(m *monitorModel, entries []wireGroupBy) {
 		}
 		m.GroupBy = append(m.GroupBy, types.StringValue(e.Name))
 	}
+}
+
+// sourceOrDefault is the API's declared default for a routing source, for a
+// response from before the field existed.
+func sourceOrDefault(s string) string {
+	if s == "" {
+		return "orchestra"
+	}
+	return s
 }

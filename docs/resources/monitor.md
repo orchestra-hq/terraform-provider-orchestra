@@ -151,9 +151,11 @@ Optional:
 
 - `alerts` (Attributes) Where to send the alert. (see [below for nested schema](#nestedatt--action--alerts))
 - `assignee` (String) User ID to assign the incident to. Can be a Slack-only user, who is notified in Slack but cannot open the incident in Orchestra.
+- `assignee_source` (String) Where `assignee` is read from: `orchestra` uses the value set on the monitor, `dbt_meta` reads it from the failing dbt model's meta, falling back to the value set on the monitor where the meta has none.
 - `mute` (Boolean) Open the incident without alerting.
 - `severity` (String) Severity to open the incident at.
 - `subscribers` (List of String) User IDs mentioned in the incident's Slack alerts, at most 20. Like assignee, they can be Slack-only users.
+- `subscribers_source` (String) Where `subscribers` is read from: `orchestra` uses the value set on the monitor, `dbt_meta` reads it from the failing dbt model's meta, falling back to the value set on the monitor where the meta has none.
 
 <a id="nestedatt--action--alerts"></a>
 ### Nested Schema for `action.alerts`
@@ -162,6 +164,7 @@ Optional:
 
 - `also_send_to_pipeline_destinations` (Boolean) Also send to the destinations configured on the pipeline that produced the event.
 - `destinations` (Attributes List) Destinations to alert. (see [below for nested schema](#nestedatt--action--alerts--destinations))
+- `destinations_source` (String) Where `destinations` is read from: `orchestra` uses the value set on the monitor, `dbt_meta` reads it from the failing dbt model's meta, falling back to the value set on the monitor where the meta has none.
 
 <a id="nestedatt--action--alerts--destinations"></a>
 ### Nested Schema for `action.alerts.destinations`

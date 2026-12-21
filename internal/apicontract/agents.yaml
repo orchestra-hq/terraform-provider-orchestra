@@ -2368,6 +2368,7 @@ components:
       - WEBHOOK
       - WELD
       - WINDOWS_SSH
+      - ZOOM
       title: IntegrationsEnum
     OrchestraLLMKey:
       properties:
@@ -2918,6 +2919,20 @@ components:
       - hasNextPage
       - turnCount
       title: SessionHistoryMessagesResponse
+    SkillFile:
+      properties:
+        path:
+          type: string
+          title: Path
+        size:
+          type: integer
+          title: Size
+      type: object
+      required:
+      - path
+      - size
+      title: SkillFile
+      description: One file in a skill's zip, by its path inside the skill's folder.
     SkillResponse:
       properties:
         skillId:
@@ -2992,6 +3007,12 @@ components:
           - type: string
           - type: 'null'
           title: Syncerror
+        files:
+          items:
+            $ref: '#/components/schemas/SkillFile'
+          type: array
+          title: Files
+          default: []
       additionalProperties: false
       type: object
       required:

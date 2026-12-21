@@ -711,10 +711,10 @@ paths:
           PIPELINE_STARTED, PIPELINE_UPDATED, PRODUCT_CREATED, PRODUCT_DELETED, PRODUCT_UPDATED,
           SERVICE_ACCOUNT_API_KEY_CREATED, SERVICE_ACCOUNT_API_KEY_DELETED, SERVICE_ACCOUNT_CREATED,
           SERVICE_ACCOUNT_DELETED, SERVICE_ACCOUNT_UPDATED, SKILL_CREATED, SKILL_DELETED,
-          SKILL_IMPORTED, SKILL_UPDATED, TASK_RUN_ARTIFACT_DOWNLOADED, TASK_RUN_LOG_DOWNLOADED,
-          TASK_RUN_OUTPUT_SET, USER_ADDED_TO_ACCOUNT, USER_ADDED_TO_GROUP, USER_API_KEY_CREATED,
-          USER_API_KEY_DELETED, USER_CREATED, USER_DEACTIVATED, USER_MIGRATED, USER_REACTIVATED,
-          USER_REMOVED_FROM_GROUP, USER_UPDATED.'
+          SKILL_FILES_UPLOADED, SKILL_IMPORTED, SKILL_UPDATED, TASK_RUN_ARTIFACT_DOWNLOADED,
+          TASK_RUN_LOG_DOWNLOADED, TASK_RUN_OUTPUT_SET, USER_ADDED_TO_ACCOUNT, USER_ADDED_TO_GROUP,
+          USER_API_KEY_CREATED, USER_API_KEY_DELETED, USER_CREATED, USER_DEACTIVATED,
+          USER_MIGRATED, USER_REACTIVATED, USER_REMOVED_FROM_GROUP, USER_UPDATED.'
       - name: resource_type
         in: query
         required: false
@@ -5514,6 +5514,7 @@ components:
       - SNOWFLAKE_RUN_QUERY
       - SNOWFLAKE_RUN_TEST
       - SNOWFLAKE_SCHEMA_VALIDATION
+      - SNOWPLOW_GET_DATA_STRUCTURE
       - SPOTFIRE_TRIGGER_AUTOMATION_JOB
       - SQL_MESH_EXECUTE_JOB
       - SQL_SERVER_RUN_QUERY
@@ -5675,6 +5676,7 @@ components:
       - WEBHOOK
       - WELD
       - WINDOWS_SSH
+      - ZOOM
       title: IntegrationsEnum
     MatrixBlockModel:
       properties:
@@ -5707,8 +5709,9 @@ components:
           - type: boolean
           - type: 'null'
           title: Continueonerror
-          description: If true, continue with remaining iterations even if one fails.
-            Default behavior (false) stops all iterations on first failure.
+          description: Applies to sequential matrices only. If true, continue with
+            remaining iterations after a task in one fails or is cancelled. Default
+            behaviour (false) skips all remaining iterations instead.
       additionalProperties: false
       type: object
       required:
@@ -5736,6 +5739,7 @@ components:
       - SLACK
       - TELEGRAM
       - WEBHOOK
+      - ZOOM
       title: NotificationTypesEnum
     OperationCostUnits:
       type: string
@@ -9912,6 +9916,7 @@ components:
       - SERVICE_ACCOUNT_UPDATED
       - SKILL_CREATED
       - SKILL_DELETED
+      - SKILL_FILES_UPLOADED
       - SKILL_IMPORTED
       - SKILL_UPDATED
       - TASK_RUN_ARTIFACT_DOWNLOADED
@@ -10143,11 +10148,17 @@ components:
           anyOf:
           - $ref: '#/components/schemas/IncidentSeverityEnum'
           - type: 'null'
+        assigneeSource:
+          $ref: '#/components/schemas/RoutingSourceEnum'
+          default: orchestra
         assignee:
           anyOf:
           - type: string
           - type: 'null'
           title: Assignee
+        subscribersSource:
+          $ref: '#/components/schemas/RoutingSourceEnum'
+          default: orchestra
         subscribers:
           items:
             type: string
@@ -10173,6 +10184,9 @@ components:
         invisible.'
     MonitorAlerts:
       properties:
+        destinationsSource:
+          $ref: '#/components/schemas/RoutingSourceEnum'
+          default: orchestra
         destinations:
           anyOf:
           - items:
@@ -11006,6 +11020,16 @@ components:
         starts the
 
         pipeline.'
+    RoutingSourceEnum:
+      type: string
+      enum:
+      - orchestra
+      - dbt_meta
+      title: RoutingSourceEnum
+      description: 'Where a monitor reads a routing field from. ``dbt_meta`` reads
+        the failing model''s
+
+        meta, falling back to the value set on the monitor where the meta has none.'
   securitySchemes:
     ApiKey:
       type: http

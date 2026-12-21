@@ -149,6 +149,7 @@ var Integrations = []string{
 	"WEBHOOK",
 	"WELD",
 	"WINDOWS_SSH",
+	"ZOOM",
 }
 
 // IntegrationJobs is components.schemas.IntegrationJobsEnum.
@@ -289,6 +290,7 @@ var IntegrationJobs = []string{
 	"SNOWFLAKE_RUN_QUERY",
 	"SNOWFLAKE_RUN_TEST",
 	"SNOWFLAKE_SCHEMA_VALIDATION",
+	"SNOWPLOW_GET_DATA_STRUCTURE",
 	"SPOTFIRE_TRIGGER_AUTOMATION_JOB",
 	"SQL_MESH_EXECUTE_JOB",
 	"SQL_SERVER_RUN_QUERY",
@@ -349,6 +351,7 @@ var NotificationTypes = []string{
 	"SLACK",
 	"TELEGRAM",
 	"WEBHOOK",
+	"ZOOM",
 }
 
 // OperationTypes is components.schemas.OperationType.
@@ -486,4 +489,10 @@ var ConcurrencyOnLimits = []string{
 	"SKIP",
 	"QUEUE",
 	"QUEUE_LATEST",
+}
+
+// RoutingSources is components.schemas.RoutingSourceEnum.
+var RoutingSources = []string{
+	"orchestra",
+	"dbt_meta",
 }

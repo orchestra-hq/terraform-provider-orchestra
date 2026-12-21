@@ -36,6 +36,7 @@ var enums = [][2]string{
 	{"AlertBudgetRefillCadenceEnum", "AlertBudgetRefillCadences"},
 	{"CredentialStoresEnum", "CredentialStores"},
 	{"ConcurrencyOnLimit", "ConcurrencyOnLimits"},
+	{"RoutingSourceEnum", "RoutingSources"},
 }
 
 func main() {

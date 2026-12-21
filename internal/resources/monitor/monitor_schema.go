@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -257,9 +258,25 @@ func triggerAttribute() schema.Attribute {
 	}
 }
 
+// routingSourceAttribute is the `<field>_source` selector the API pairs with a
+// routing field. The API always returns it, defaulting to "orchestra", so it is
+// Computed with a matching default.
+func routingSourceAttribute(field string) schema.Attribute {
+	return schema.StringAttribute{
+		Optional: true,
+		Computed: true,
+		Default:  stringdefault.StaticString("orchestra"),
+		MarkdownDescription: "Where `" + field + "` is read from: `orchestra` uses the value set on the monitor, " +
+			"`dbt_meta` reads it from the failing dbt model's meta, falling back to the value set on the monitor " +
+			"where the meta has none.",
+		Validators: []validator.String{stringvalidator.OneOf(enums.RoutingSources...)},
+	}
+}
+
 // alertsDefault is the `action.alerts` the API returns when none was sent.
 func alertsDefault() types.Object {
 	return types.ObjectValueMust(alertsObjectType().AttrTypes, map[string]attr.Value{
+		"destinations_source":                types.StringValue("orchestra"),
 		"destinations":                       types.ListNull(alerts.DestinationSchema().Type()),
 		"also_send_to_pipeline_destinations": types.BoolValue(false),
 	})
@@ -282,10 +299,12 @@ func actionAttribute() schema.Attribute {
 				Description: "Severity to open the incident at.",
 				Validators:  []validator.String{stringvalidator.OneOf(enums.IncidentSeverities...)},
 			},
+			"assignee_source": routingSourceAttribute("assignee"),
 			"assignee": schema.StringAttribute{
 				Optional:    true,
 				Description: "User ID to assign the incident to. Can be a Slack-only user, who is notified in Slack but cannot open the incident in Orchestra.",
 			},
+			"subscribers_source": routingSourceAttribute("subscribers"),
 			"subscribers": schema.ListAttribute{
 				Optional:    true,
 				Computed:    true,
@@ -304,6 +323,7 @@ func actionAttribute() schema.Attribute {
 				Default:     objectdefault.StaticValue(alertsDefault()),
 				Description: "Where to send the alert.",
 				Attributes: map[string]schema.Attribute{
+					"destinations_source": routingSourceAttribute("destinations"),
 					"destinations": schema.ListNestedAttribute{
 						Optional:     true,
 						NestedObject: alerts.DestinationSchema(),
@@ -326,6 +346,7 @@ func actionAttribute() schema.Attribute {
 		a.GetType().(types.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"mute": types.BoolValue(false), "severity": types.StringNull(), "assignee": types.StringNull(),
+			"assignee_source": types.StringValue("orchestra"), "subscribers_source": types.StringValue("orchestra"),
 			"subscribers": emptyStrings(), "alerts": alertsDefault(),
 		},
 	))
@@ -382,14 +403,17 @@ type triggerTF struct {
 }
 
 type actionTF struct {
-	Mute        types.Bool     `tfsdk:"mute"`
-	Severity    types.String   `tfsdk:"severity"`
-	Assignee    types.String   `tfsdk:"assignee"`
-	Subscribers []types.String `tfsdk:"subscribers"`
-	Alerts      *alertsTF      `tfsdk:"alerts"`
+	Mute              types.Bool     `tfsdk:"mute"`
+	Severity          types.String   `tfsdk:"severity"`
+	Assignee          types.String   `tfsdk:"assignee"`
+	AssigneeSource    types.String   `tfsdk:"assignee_source"`
+	Subscribers       []types.String `tfsdk:"subscribers"`
+	SubscribersSource types.String   `tfsdk:"subscribers_source"`
+	Alerts            *alertsTF      `tfsdk:"alerts"`
 }
 
 type alertsTF struct {
+	DestinationsSource             types.String           `tfsdk:"destinations_source"`
 	Destinations                   []alerts.DestinationTF `tfsdk:"destinations"`
 	AlsoSendToPipelineDestinations types.Bool             `tfsdk:"also_send_to_pipeline_destinations"`
 }
@@ -405,6 +429,7 @@ var (
 // derived from the schema above so the two cannot drift apart.
 func alertsObjectType() types.ObjectType {
 	return types.ObjectType{AttrTypes: map[string]attr.Type{
+		"destinations_source":                types.StringType,
 		"destinations":                       types.ListType{ElemType: alerts.DestinationSchema().Type()},
 		"also_send_to_pipeline_destinations": types.BoolType,
 	}}

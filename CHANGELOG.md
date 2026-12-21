@@ -5,6 +5,10 @@ This file covers minor and major releases. Weekly patch releases list their merg
 
 ## Unreleased
 
+- `orchestra_monitor`: added `action.assignee_source`, `action.subscribers_source` and
+  `action.alerts.destinations_source`. Set one to `dbt_meta` to read that routing field from the failing dbt
+  model's meta, falling back to the value on the monitor.
+- Added `ZOOM` as a notification destination and integration, and the `SNOWPLOW_GET_DATA_STRUCTURE` job.
 - `orchestra_pipeline`: `trigger_events` accepts `type = "task"` with a `task_id`, which fires the pipeline when a
   task in another pipeline finishes. `pipeline_id` also accepts a pipeline alias.
 - `orchestra_pipeline`: setting `alias` on a pipeline that has none, such as one imported by ID, now updates it
